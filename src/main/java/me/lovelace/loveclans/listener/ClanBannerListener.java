@@ -203,7 +203,8 @@ public final class ClanBannerListener implements Listener {
         }
     }
 
-    @EventHandler(priority = EventPriority.HIGH)
+    // ignoreCancelled: the craftsman hub (LoveTweaks) takes clicks on this NPC first and cancels them.
+    @EventHandler(priority = EventPriority.HIGH, ignoreCancelled = true)
     public void onNpcClick(NpcClickEvent event) {
         if (event.click() != NpcClick.RIGHT || !npcs.isBound(event.npc(), NpcBindings.Slot.BANNER)) {
             return;
