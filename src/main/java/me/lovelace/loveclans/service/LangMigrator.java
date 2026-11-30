@@ -48,7 +48,9 @@ public final class LangMigrator {
             // v16: modifiers menu - readable conflict types, siege pressure / repelled show their real experience effect
             List.of("gui.modifiers"),
             // v17: the "new upgrade available" notice - plugin prefix, white text, open-menu button
-            List.of("gui.upgrades.notify")
+            List.of("gui.upgrades.notify"),
+            // v18: guildmaster recognition button shows the shortage and does not open the confirm screen without coins
+            List.of("gui.guildmaster", "recognition")
     );
 
     private LangMigrator() {

@@ -10,7 +10,7 @@
 # Версия lang.yml (2026-10-19): при росте версии админский файл получает из jar переписанные разделы
 # (gui, item, raid.compass, clan.banner и др. - список в LangMigrator), потому что copyDefaults не обновляет уже
 # существующие строки. Версия 14: стандарт лора gui-gen-6 во всех меню и предметах. Не меняйте вручную.
-lang-version: 17
+lang-version: 18
 prefix: "<gradient:#FFD166:#F6A623>Кланы</gradient> <white>»</white> "
 
 general:
@@ -569,6 +569,7 @@ gui:
     name-unavailable: "<gray><name> <dark_gray>| <red>Недоступно"
     action:
       open: "открыть"
+      open-recognition: "открыть признание клана"
     status:
       unavailable: "<red>✕ Действие недоступно"
       locked: "<red>✕ Действие заблокировано"
@@ -1251,6 +1252,8 @@ gui:
           - "  <gray>Цена: <white><cost>"
           - "<dark_gray><st>─────────────────────</st>"
           - "<green>ЛКМ <dark_gray>— <gray>открыть признание клана"
+        # 2026-11-30: причина блокировки кнопки, пока владельцу не хватает монет на признание.
+        reason-funds: "Не хватает <white><missing></white> монет"
       clans:
         name: "<gold>Список кланов"
         lore:
@@ -3414,6 +3417,8 @@ recognition:
   owner-only: "<prefix><red>Признать клан может только его владелец."
   already: "<prefix><gray>Ваш клан уже признан."
   cannot-afford: "<prefix><red>Не хватает монет на признание клана. Цена: <white><cost></white>."
+  # 2026-11-30: сообщение при клике по заблокированной кнопке признания (без окна подтверждения).
+  no-funds: "<prefix><red>Не хватает <white><missing></white> монет на признание клана."
   success: "<prefix><green>Клан <color><tag><green> признан! Теперь доступны все возможности признанного клана."
   failed-refunded: "<prefix><red>Не удалось сохранить признание клана. Монеты возвращены - попробуйте ещё раз."
 

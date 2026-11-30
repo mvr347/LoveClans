@@ -91,6 +91,6 @@ class LangMigratorTest {
             bundled.load(reader);
         }
         assertEquals(LangMigrator.latestVersion(), bundled.getInt(LangMigrator.VERSION_KEY));
-        assertEquals(17, LangMigrator.latestVersion());
+        assertEquals(18, LangMigrator.latestVersion());
     }
 }

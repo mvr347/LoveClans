@@ -1,5 +1,7 @@
 package me.lovelace.loveclans.gui;
 
+import dev.lovelace.lovecore.api.LoveCore;
+import dev.lovelace.lovecore.api.economy.LoveEconomy;
 import me.lovelace.loveclans.LoveClansPlugin;
 import me.lovelace.loveclans.manager.ClanRecognitionService;
 import me.lovelace.loveclans.model.Clan;
@@ -111,11 +113,7 @@ public final class GuildmasterMenu {
                     .name(plugin.getMessages().component("gui.guildmaster.button.vows.name", player))
                     .lore(plugin.getMessages().components("gui.guildmaster.button.vows.lore", player))
                     .build();
-            case RECOGNITION -> ItemBuilder.head(ItemBuilder.HEAD_GUILD_RECOGNITION)
-                    .name(plugin.getMessages().component("gui.guildmaster.button.recognition.name", player))
-                    .lore(plugin.getMessages().components("gui.guildmaster.button.recognition.lore",
-                            Map.of("cost", CoinFormat.format(plugin.getRecognitionService().cost())), player))
-                    .build();
+            case RECOGNITION -> recognitionButton(player);
             case CLAN_LIST -> ItemBuilder.head(ItemBuilder.HEAD_GUILD_LIST)
                     .name(plugin.getMessages().component("gui.guildmaster.button.clans.name", player))
                     .lore(plugin.getMessages().components("gui.guildmaster.button.clans.lore", player))
@@ -125,6 +123,49 @@ public final class GuildmasterMenu {
                     .lore(plugin.getMessages().components("gui.guildmaster.button.casus.lore", player))
                     .build();
         };
+    }
+
+    /** Coins the owner is short of for the recognition, 0 when the price is covered (or free). */
+    private long recognitionMissing(Player player) {
+        long cost = plugin.getRecognitionService().cost();
+        if (cost <= 0) return 0;
+        long have = LoveCore.service(LoveEconomy.class).map(eco -> eco.balance(player)).orElse(0L);
+        return Math.max(0, cost - have);
+    }
+
+    /**
+     * 2026-11-30: without enough coins the button is shown as unavailable with the reason and the exact shortage,
+     * and the click does not open the confirm screen (the player used to learn about it only inside the confirm).
+     */
+    private ItemStack recognitionButton(Player player) {
+        long cost = plugin.getRecognitionService().cost();
+        long missing = recognitionMissing(player);
+        var messages = plugin.getMessages();
+        var lore = new ArrayList<>(messages.components("gui.guildmaster.button.recognition.lore",
+                Map.of("cost", CoinFormat.format(cost)), player));
+        if (missing <= 0) {
+            return ItemBuilder.head(ItemBuilder.HEAD_GUILD_RECOGNITION)
+                    .name(messages.component("gui.guildmaster.button.recognition.name", player))
+                    .lore(lore)
+                    .build();
+        }
+        long have = cost - missing;
+        // The normal lore ends with a separator and the click line: keep the price part only, then the blocked block.
+        int separator = -1;
+        for (int i = 0; i < lore.size(); i++) {
+            if (net.kyori.adventure.text.serializer.plain.PlainTextComponentSerializer.plainText().serialize(lore.get(i)).startsWith("──")) {
+                separator = i;
+            }
+        }
+        var shown = new ArrayList<>(separator >= 0 ? lore.subList(0, separator) : lore);
+        shown.add(LoreBlocks.funds(messages, player, cost, have));
+        shown.addAll(LoreBlocks.blockedReason(messages, player, "gui.guildmaster.button.recognition.reason-funds",
+                Map.of("missing", CoinFormat.format(missing)),
+                LoreBlocks.hint(messages, LoreBlocks.Click.LEFT, "gui.style.action.open-recognition")));
+        return ItemBuilder.head(ItemBuilder.HEAD_GUILD_RECOGNITION)
+                .name(LoreBlocks.disabledName(messages, player, "gui.guildmaster.button.recognition.name"))
+                .lore(shown)
+                .build();
     }
 
     public void handleInventoryClick(Player player, Clan clan, int slot, Holder holder) {
@@ -143,7 +184,15 @@ public final class GuildmasterMenu {
                 plugin.getGuiManager().openContracts(player, clan);
             }
             // open() re-checks owner / not yet recognized
-            case RECOGNITION -> recognitionMenu.open(player, clan);
+            case RECOGNITION -> {
+                long missing = recognitionMissing(player);
+                if (missing > 0 && ClanRecognitionService.isOwner(clan, player.getUniqueId()) && !clan.isRecognized()) {
+                    // No confirm screen for a price the owner cannot pay: say what is missing right here.
+                    plugin.getMessages().send(player, "recognition.no-funds", Map.of("missing", CoinFormat.format(missing)));
+                    return;
+                }
+                recognitionMenu.open(player, clan);
+            }
             case CLAN_LIST -> plugin.getGuiManager().openClanListFromGuildmaster(player);
             case CASUS_BELLI -> plugin.getGuiManager().openCasusBelli(player, clan);
         }
