@@ -1058,7 +1058,7 @@ gui:
   accept: "<green>[Принять]"
   reject: "<red>[Отклонить]"
   cancel: "<red>[Отменить]"
-  back: "<gray>« Назад"
+  back: "<yellow>Назад"
   close: "<red>Закрыть"
   next-page: "<gray>Следующая страница »"
   previous-page: "<gray>« Предыдущая страница"
@@ -3162,8 +3162,8 @@ gui:
         - "  <gray>Уровень: <white><level>"
         - "  <gray>Участников: <white><members>"
       action: "выбрать повод"
-    back-guildmaster: "<gray>Назад к Гильдмастеру"
-    back-target: "<gray>Назад к выбору цели"
+    back-guildmaster: "<yellow>Назад"
+    back-target: "<yellow>Назад"
     reason-info:
       name: "<gold>Цель <dark_gray>| <white><name> <dark_gray>[<gray><tag><dark_gray>]"
       lore:
