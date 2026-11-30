@@ -323,10 +323,12 @@ public final class ClanBannerListener implements Listener {
             }
             int slot = event.getRawSlot();
             if (BannerPurchaseConfirmMenu.isConfirmSlot(slot, event.getInventory().getSize())) {
-                if (!holder.affordable()) {
-                    return; // no confirm button was shown; ignore the (glass) slot
-                }
                 player.closeInventory();
+                if (!holder.affordable()) {
+                    // The button looks unavailable: pressing it closes the menu and says why (it used to do nothing).
+                    plugin.getMessages().send(player, "clan.banner.cannot-afford", Map.of("cost", CoinFormat.format(holder.cost())));
+                    return;
+                }
                 if (holder.replacement()) {
                     plugin.getBannerReplacementService().purchase(player, holder.cost());
                 } else {
