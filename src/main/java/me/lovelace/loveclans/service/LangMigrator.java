@@ -49,8 +49,9 @@ public final class LangMigrator {
             List.of("gui.modifiers"),
             // v17: the "new upgrade available" notice - plugin prefix, white text, open-menu button
             List.of("gui.upgrades.notify"),
-            // v18: guildmaster recognition button shows the shortage and does not open the confirm screen without coins
-            List.of("gui.guildmaster", "recognition")
+            // v18: the Back button has one name and colour everywhere (2026-11-28: "<yellow>Назад"); exact leaf keys, so the
+            // admin's edits of the neighbouring texts stay (the new guildmaster recognition keys arrive through copyDefaults)
+            List.of("gui.back", "gui.casus-belli.back-guildmaster", "gui.casus-belli.back-target")
     );
 
     private LangMigrator() {
