@@ -265,7 +265,10 @@ public final class ClanBannerListener implements Listener {
 
     private void giveBanner(Player player, long cost) {
         ItemStack banner = plugin.getClanManager().getClanItemFactory().createClanCreationBanner();
-        player.getInventory().addItem(banner);
+        // A paid banner never vanishes with a full inventory: what does not fit falls at the player's feet.
+        for (ItemStack overflow : player.getInventory().addItem(banner).values()) {
+            player.getWorld().dropItemNaturally(player.getLocation(), overflow);
+        }
         plugin.getMessages().send(player, "clan.banner.bought", Map.of("cost", CoinFormat.format(cost)));
     }
 
