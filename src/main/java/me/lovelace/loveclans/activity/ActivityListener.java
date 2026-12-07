@@ -13,7 +13,6 @@ import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 
@@ -26,7 +25,7 @@ public final class ActivityListener implements Listener {
     private final LoveClansPlugin plugin;
     private final ActivityManager activity;
     /** Coins counted today per player, to cap what a deposit loop can earn. */
-    private final Map<UUID, long[]> depositedToday = new HashMap<>();
+    private final Map<UUID, long[]> depositedToday = new java.util.concurrent.ConcurrentHashMap<>();
 
     public ActivityListener(LoveClansPlugin plugin, ActivityManager activity) {
         this.plugin = plugin;
@@ -64,6 +63,8 @@ public final class ActivityListener implements Listener {
         long perPoint = Math.max(1L, plugin.getConfig().getLong("activity.points.economy.per-coins", 100L));
         long dailyCap = plugin.getConfig().getLong("activity.points.economy.daily-cap", 200L);
         long today = System.currentTimeMillis() / 86_400_000L;
+        // Entries of earlier days carry no information any more: drop them so the map does not grow with every depositor ever seen.
+        if (depositedToday.size() > 256) depositedToday.values().removeIf(v -> v[0] != today);
         long[] state = depositedToday.computeIfAbsent(event.actorId(), id -> new long[]{today, 0L});
         if (state[0] != today) {
             state[0] = today;
