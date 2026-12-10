@@ -40,7 +40,7 @@ class GuiFramesTest {
 
     @Test
     void workRowButtonsStayInTheContentRowAndAreSymmetric() {
-        for (int count = 1; count <= 4; count++) {
+        for (int count = 1; count <= 6; count++) {
             int[] slots = GuiFrames.workRowSlots(count);
             assertEquals(count, slots.length);
             for (int i = 0; i < slots.length; i++) {

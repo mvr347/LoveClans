@@ -331,11 +331,13 @@ public final class CasusBelliMenu {
             return;
         }
 
-        long cost = entry.cost();
-        boolean paid = false;
+        long cost = LoveCore.bypassing(player) ? 0L : entry.cost();
+        boolean paid = cost <= 0;
 
         Optional<LoveEconomy> econ = economy();
-        if (econ.isPresent()) {
+        if (cost <= 0) {
+            // Free (bypass mode): no charge at all.
+        } else if (econ.isPresent()) {
             if (econ.get().has(player, cost)) {
                 paid = econ.get().charge(player, cost);
             }
@@ -434,7 +436,8 @@ public final class CasusBelliMenu {
     }
 
     private ItemStack renderReasonItem(ReasonEntry entry, Player player, Clan clan) {
-        Map<String, String> ph = Map.of("title", entry.title(), "cost", CoinFormat.format(entry.cost()));
+        long shownCost = LoveCore.bypassing(player) ? 0L : entry.cost();
+        Map<String, String> ph = Map.of("title", entry.title(), "cost", CoinFormat.format(shownCost));
         LoreBlocks.Hint issue = LoreBlocks.hint(messages(), LoreBlocks.Click.LEFT, "gui.casus-belli.reason-item.action");
         String category = entry.isJust ? "gui.casus-belli.reason-item.category-just" : "gui.casus-belli.reason-item.category-frivolous";
         // The price is paid from the player's wallet, or from the clan treasury when there is no economy (see purchaseCasusBelli).
@@ -452,7 +455,7 @@ public final class CasusBelliMenu {
                 .lore(Component.empty())
                 .lore(messages().component("gui.casus-belli.reason-item.price-title", player))
                 .lore(messages().component("gui.casus-belli.reason-item.cost", ph, player))
-                .lore(LoreBlocks.funds(messages(), player, entry.cost(), have));
+                .lore(LoreBlocks.funds(messages(), player, shownCost, have));
         if (!entry.available) {
             return builder.lore(LoreBlocks.blockedLines(messages(), player, "gui.style.status.unavailable",
                     List.of(messages().component("gui.style.reason", Map.of("reason", String.valueOf(entry.unavailableReason())), player)),

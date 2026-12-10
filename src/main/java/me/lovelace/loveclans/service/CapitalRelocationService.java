@@ -1,6 +1,8 @@
 package me.lovelace.loveclans.service;
 
+import dev.lovelace.lovecore.api.LoveCore;
 import me.lovelace.loveclans.LoveClansPlugin;
+import org.bukkit.Bukkit;
 import me.lovelace.loveclans.model.Clan;
 import me.lovelace.loveclans.model.ClanRank;
 import me.lovelace.loveclans.util.TimeUtil;
@@ -27,6 +29,11 @@ public final class CapitalRelocationService {
     }
 
     public boolean canManage(Clan clan, UUID actorId) {
+        return isManager(clan, actorId);
+    }
+
+    /** Leader or guardian: the only ranks that may move the capital (also used by the Guildmaster menu). */
+    public static boolean isManager(Clan clan, UUID actorId) {
         return clan.member(actorId).map(m -> m.rank() == ClanRank.LEADER || m.rank() == ClanRank.GUARDIAN).orElse(false);
     }
 
@@ -35,7 +42,8 @@ public final class CapitalRelocationService {
         if (!canManage(clan, actorId)) return Optional.of(new Block("gui.capital.no-permission-lore", Map.of()));
         if (!clan.isRecognized()) return Optional.of(new Block("deny.relocation.not-recognized", Map.of()));
         if (plugin.getClanManager().inAnyConflict(clan.id())) return Optional.of(new Block("gui.capital.war-blocked", Map.of()));
-        long cooldown = plugin.getModifierManager().getRelocateCooldownRemaining(clan.id());
+        // Bypass mode lifts the clan's own relocation pause; recognition, rank and conflicts still apply.
+        long cooldown = LoveCore.bypassing(Bukkit.getPlayer(actorId)) ? 0L : plugin.getModifierManager().getRelocateCooldownRemaining(clan.id());
         if (cooldown > 0) {
             return Optional.of(new Block("deny.relocation.cooldown", Map.of("time", TimeUtil.formatDuration(cooldown))));
         }
@@ -60,7 +68,9 @@ public final class CapitalRelocationService {
         long cooldownHours = plugin.getConfig().getLong("clans.capital.relocate-cooldown-hours", 72L);
         plugin.getClanManager().relocateCapitalTerritoryAsync(clan, player.getUniqueId(), true)
                 .thenRun(() -> plugin.runSync(() -> {
-                    plugin.getModifierManager().grantRelocateCooldown(clan.id(), cooldownHours);
+                    if (!LoveCore.bypassing(player)) {
+                        plugin.getModifierManager().grantRelocateCooldown(clan.id(), cooldownHours);
+                    }
                     player.closeInventory();
                     plugin.getMessages().send(player, "gui.capital.relocate.done");
                 }))

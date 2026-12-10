@@ -1273,6 +1273,50 @@ gui:
           - "  <gray>или осады вражескому клану"
           - "<dark_gray><st>─────────────────────</st>"
           - "<green>ЛКМ <dark_gray>— <gray>оформить повод"
+      # 2026-12-10: Гильдмастер продаёт Гильдейский щит и печать переноса столицы. Лор без разделителя и клика:
+      # их добавляет меню (LoreBlocks), чтобы заблокированная кнопка показывала причину вместо клика.
+      shield:
+        name: "<aqua>Гильдейский щит"
+        action: "купить щит"
+        reason-funds: "Не хватает <white><missing></white> монет"
+        lore:
+          - "<dark_gray>Защита клана"
+          - ""
+          - "<dark_gray>▪ <gray>Что даёт:"
+          - "  <green>+ <gray>Щит на <white><hours> ч</white>: без новых войн, осад и набегов"
+          - "  <gray>Идущие конфликты щит не отменяет"
+          - "  <gray>Следующий щит через <white><days> дн."
+          - ""
+          - "<dark_gray>▪ <gray>Как получить:"
+          - "  <gray>Покупается предметом, активируется"
+          - "  <gray>в меню столицы клана"
+          - ""
+          - "<dark_gray>▪ <gray>Цена:"
+          - "  <gray>Щит: <white><cost>"
+      relocation:
+        name: "<aqua>Перенос столицы"
+        action: "купить печать переноса"
+        reason-funds: "Не хватает <white><missing></white> монет"
+        lore:
+          - "<dark_gray>Территория клана"
+          - ""
+          - "<dark_gray>▪ <gray>Что даёт:"
+          - "  <green>+ <gray>Печать переносит столицу на новое место"
+          - "  <red>− <gray>Старая территория исчезает"
+          - "  <gray>Следующий перенос через <white><hours> ч."
+          - ""
+          - "<dark_gray>▪ <gray>Условия:"
+          - "  <gray>Признанный клан, лидер или страж"
+          - ""
+          - "<dark_gray>▪ <gray>Цена:"
+          - "  <gray>Печать: <white><cost>"
+    # 2026-12-10: ответы на покупку у Гильдмастера. Отказ приходит ДО списания, поэтому монеты целы.
+    message:
+      no-space: "<prefix><red>Нет места в инвентаре <gray>· <yellow>освободите слот и повторите"
+      no-funds: "<prefix><red>Не хватает <white><missing></white> монет <gray>· <yellow>деньги не списаны"
+      failed-refunded: "<prefix><red>Не удалось выдать предмет <gray>· <yellow>монеты возвращены"
+      bought-shield: "<prefix><green>Куплен <aqua>Гильдейский щит</aqua> за <white><cost></white> <gray>· <yellow>активируйте его в меню столицы"
+      bought-relocation: "<prefix><green>Куплена <aqua>печать переноса столицы</aqua> за <white><cost></white> <gray>· <yellow>используйте её в меню столицы"
   recognition:
     title: "<gray>Признание клана"
     info-name: "<gold>Признать клан <color><tag>"

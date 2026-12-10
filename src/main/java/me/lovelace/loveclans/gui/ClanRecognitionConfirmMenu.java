@@ -67,7 +67,7 @@ public final class ClanRecognitionConfirmMenu {
             plugin.getMessages().send(player, "recognition.already");
             return;
         }
-        long cost = plugin.getRecognitionService().cost();
+        long cost = plugin.getRecognitionService().cost(player);
         boolean affordable = cost <= 0 || LoveCore.service(LoveEconomy.class).map(eco -> eco.has(player, cost)).orElse(false);
 
         Holder holder = new Holder(clan.id(), cost, affordable);

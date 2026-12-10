@@ -38,6 +38,11 @@ public final class ClanRecognitionService {
         return Math.max(0L, MoneyConfig.getScaled(plugin.getConfig(), "clans.recognition.cost", DEFAULT_COST));
     }
 
+    /** The price this player pays: bypass mode lifts it. */
+    public long cost(Player player) {
+        return LoveCore.bypassing(player) ? 0L : cost();
+    }
+
     public static boolean isOwner(Clan clan, UUID playerId) {
         return clan.leaderId().filter(playerId::equals).isPresent();
     }
