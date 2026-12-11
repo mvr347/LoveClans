@@ -24,8 +24,8 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class GuildmasterShop {
     /** What can be bought; {@code configKey} sits under {@code clans.guildmaster.prices}. */
     public enum Offer {
-        SHIELD("shield", 20_000L),
-        RELOCATION("relocation", 30_000L);
+        SHIELD("shield", 10_000L),
+        RELOCATION("relocation", 2_000L);
 
         public final String configKey;
         public final long defaultPrice;

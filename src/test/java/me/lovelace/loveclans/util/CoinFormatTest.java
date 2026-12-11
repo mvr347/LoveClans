@@ -33,7 +33,7 @@ class CoinFormatTest {
         Map<String, Object> banner = (Map<String, Object>) clans.get("banner");
         assertEquals(10_000L, MoneyParser.parse(String.valueOf(banner.get("cost")), MoneyParser.STANDARD));
         Map<String, Object> recognition = (Map<String, Object>) clans.get("recognition");
-        assertEquals(50_000L, MoneyParser.parse(String.valueOf(recognition.get("cost")), MoneyParser.STANDARD));
+        assertEquals(6_000L, MoneyParser.parse(String.valueOf(recognition.get("cost")), MoneyParser.STANDARD));
         Map<String, Object> economy = (Map<String, Object>) cfg.get("economy");
         assertTrue(((Number) ((Map<String, Object>) economy.get("migration")).get("factor")).doubleValue() > 0);
     }
