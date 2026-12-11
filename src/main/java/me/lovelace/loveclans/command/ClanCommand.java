@@ -861,6 +861,7 @@ public final class ClanCommand implements CommandExecutor, TabCompleter {
     }
 
     private void war(Player player, String[] args) {
+        final boolean liftLimits = dev.lovelace.lovecore.api.LoveCore.bypassing(player); // read on the main thread, owner 2026-12-11
         requirePermission(player, Permissions.WAR);
         if (!checkAntiCheat(player)) return;
         if (args.length < 2) {
@@ -920,7 +921,7 @@ public final class ClanCommand implements CommandExecutor, TabCompleter {
         // No success message here: WarManager#beginPendingPhase already notifies every online
         // member of both clans (including this player) once the war is actually registered.
         me.lovelace.loveclans.util.CasusDeclaration.declare(plugin, player, cbRequired, defender.id(), "WAR",
-                () -> plugin.getWarManager().startWarAsync(attacker, defender, territoryKey));
+                () -> plugin.getWarManager().startWarAsync(attacker, defender, territoryKey, false, liftLimits));
     }
 
     /**
@@ -977,6 +978,7 @@ public final class ClanCommand implements CommandExecutor, TabCompleter {
     }
 
     private void siege(Player player, String[] args) {
+        final boolean liftLimits = dev.lovelace.lovecore.api.LoveCore.bypassing(player);
         // Returning to a camp is open to every attacking member, not only to those allowed to declare sieges.
         if (args.length >= 2 && args[1].equalsIgnoreCase("camp")) {
             plugin.getSiegeManager().requestCampTeleport(player);
@@ -1035,10 +1037,11 @@ public final class ClanCommand implements CommandExecutor, TabCompleter {
         // No success message here: SiegeManager#beginPendingPhase already notifies every online
         // member of both clans (including this player) once the siege is actually registered.
         me.lovelace.loveclans.util.CasusDeclaration.declare(plugin, player, cbRequired, defender.id(), "SIEGE",
-                () -> plugin.getSiegeManager().startSiegeAsync(attacker, defender, territoryKey));
+                () -> plugin.getSiegeManager().startSiegeAsync(attacker, defender, territoryKey, false, liftLimits));
     }
 
     private void raid(Player player, String[] args) {
+        final boolean liftLimits = dev.lovelace.lovecore.api.LoveCore.bypassing(player);
         requirePermission(player, Permissions.WAR);
         if (!checkAntiCheat(player)) return;
         if (args.length < 2) {
@@ -1074,7 +1077,7 @@ public final class ClanCommand implements CommandExecutor, TabCompleter {
 
         // No success message here: RaidManager#beginPendingPhase already notifies every online
         // member of both clans (including this player) once the raid is actually registered.
-        plugin.getRaidManager().startRaidAsync(attacker, defender)
+        plugin.getRaidManager().startRaidAsync(attacker, defender, false, liftLimits)
                 .exceptionally(throwable -> {
                     plugin.runSync(() -> plugin.sendOperationError(player, throwable));
                     return null;

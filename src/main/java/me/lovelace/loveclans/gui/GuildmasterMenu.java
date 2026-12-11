@@ -6,6 +6,8 @@ import me.lovelace.loveclans.LoveClansPlugin;
 import me.lovelace.loveclans.manager.ClanRecognitionService;
 import me.lovelace.loveclans.model.Clan;
 import me.lovelace.loveclans.model.ClanPermission;
+import me.lovelace.loveclans.service.CapitalRelocationService;
+import me.lovelace.loveclans.service.GuildmasterShop;
 import me.lovelace.loveclans.util.CoinFormat;
 import me.lovelace.loveclans.util.ItemBuilder;
 import net.kyori.adventure.text.Component;
@@ -33,7 +35,7 @@ public final class GuildmasterMenu {
     private static final int SLOT_FOOTER_FILL = 25;
     private static final int SLOT_CLOSE = 26;
 
-    enum Action { VOWS, RECOGNITION, CLAN_LIST, CASUS_BELLI }
+    enum Action { VOWS, RECOGNITION, CLAN_LIST, CASUS_BELLI, SHIELD, RELOCATION }
 
     public static final class Holder extends ClanMenuHolder {
         private final Map<Integer, Action> actions;
@@ -60,7 +62,8 @@ public final class GuildmasterMenu {
     public static boolean hasMenu(Clan clan, UUID playerId) {
         return clan.hasPermission(playerId, ClanPermission.CONTRACTS)
                 || clan.hasPermission(playerId, ClanPermission.DIPLOMACY)
-                || (ClanRecognitionService.isOwner(clan, playerId) && !clan.isRecognized());
+                || (ClanRecognitionService.isOwner(clan, playerId) && !clan.isRecognized())
+                || CapitalRelocationService.isManager(clan, playerId);
     }
 
     static List<Action> buttonsFor(Clan clan, UUID playerId) {
@@ -73,6 +76,11 @@ public final class GuildmasterMenu {
         }
         if (clan.hasPermission(playerId, ClanPermission.DIPLOMACY)) {
             buttons.add(Action.CASUS_BELLI);
+            // Same right as raising the shield (GuildShieldService#check).
+            buttons.add(Action.SHIELD);
+        }
+        if (CapitalRelocationService.isManager(clan, playerId)) {
+            buttons.add(Action.RELOCATION);
         }
         buttons.add(Action.CLAN_LIST);
         return buttons;
@@ -122,12 +130,57 @@ public final class GuildmasterMenu {
                     .name(plugin.getMessages().component("gui.guildmaster.button.casus.name", player))
                     .lore(plugin.getMessages().components("gui.guildmaster.button.casus.lore", player))
                     .build();
+            case SHIELD -> offerButton(GuildmasterShop.Offer.SHIELD, clan, player);
+            case RELOCATION -> offerButton(GuildmasterShop.Offer.RELOCATION, clan, player);
         };
+    }
+
+    /**
+     * Shield / seal button: normal lore, price block with the check mark or the exact shortage, then either the click
+     * line or, when the purchase would be refused (clan rules or coins), the inactive block with the reason.
+     */
+    private ItemStack offerButton(GuildmasterShop.Offer offer, Clan clan, Player player) {
+        var messages = plugin.getMessages();
+        var shop = plugin.getGuildmasterShop();
+        String prefix = "gui.guildmaster.button." + offer.configKey;
+        long cost = shop.price(offer, player);
+        long have = cost <= 0 ? 0L : LoveCore.service(LoveEconomy.class).map(eco -> eco.balance(player)).orElse(0L);
+        Map<String, String> placeholders = Map.of(
+                "cost", CoinFormat.format(cost),
+                "hours", String.valueOf(offer == GuildmasterShop.Offer.SHIELD
+                        ? plugin.getConfig().getLong("diplomacy.guild-shield.duration-hours", 24L)
+                        : plugin.getConfig().getLong("clans.capital.relocate-cooldown-hours", 72L)),
+                "days", String.valueOf(plugin.getConfig().getLong("diplomacy.guild-shield.cooldown-days", 7L)));
+        var lore = new ArrayList<>(messages.components(prefix + ".lore", placeholders, player));
+        lore.add(LoreBlocks.funds(messages, player, cost, have));
+        var hint = LoreBlocks.hint(messages, LoreBlocks.Click.LEFT, prefix + ".action");
+        var denial = shop.check(offer, clan, player);
+        boolean noFunds = cost > have;
+        if (denial.isEmpty() && !noFunds) {
+            lore.addAll(LoreBlocks.clicks(messages, player, List.of(hint)));
+            return ItemBuilder.head(offer == GuildmasterShop.Offer.SHIELD ? ItemBuilder.HEAD_RELATION_ALLIED : ItemBuilder.HEAD_RELOCATE_TERRITORY)
+                    .name(messages.component(prefix + ".name", player))
+                    .lore(lore)
+                    .build();
+        }
+        if (denial.isPresent()) {
+            String key = denial.get().key();
+            lore.addAll(LoreBlocks.blocked(messages, player,
+                    key.endsWith(".cooldown") ? "gui.style.status.cooldown" : "gui.style.status.unavailable",
+                    key, denial.get().placeholders(), hint));
+        } else {
+            lore.addAll(LoreBlocks.blockedReason(messages, player, prefix + ".reason-funds",
+                    Map.of("missing", CoinFormat.format(cost - have)), hint));
+        }
+        return ItemBuilder.head(ItemBuilder.HEAD_INACTIVE)
+                .name(LoreBlocks.disabledName(messages, player, prefix + ".name"))
+                .lore(lore)
+                .build();
     }
 
     /** Coins the owner is short of for the recognition, 0 when the price is covered (or free). */
     private long recognitionMissing(Player player) {
-        long cost = plugin.getRecognitionService().cost();
+        long cost = plugin.getRecognitionService().cost(player);
         if (cost <= 0) return 0;
         long have = LoveCore.service(LoveEconomy.class).map(eco -> eco.balance(player)).orElse(0L);
         return Math.max(0, cost - have);
@@ -138,7 +191,7 @@ public final class GuildmasterMenu {
      * and the click does not open the confirm screen (the player used to learn about it only inside the confirm).
      */
     private ItemStack recognitionButton(Player player) {
-        long cost = plugin.getRecognitionService().cost();
+        long cost = plugin.getRecognitionService().cost(player);
         long missing = recognitionMissing(player);
         var messages = plugin.getMessages();
         var lore = new ArrayList<>(messages.components("gui.guildmaster.button.recognition.lore",
@@ -195,6 +248,18 @@ public final class GuildmasterMenu {
             }
             case CLAN_LIST -> plugin.getGuiManager().openClanListFromGuildmaster(player);
             case CASUS_BELLI -> plugin.getGuiManager().openCasusBelli(player, clan);
+            case SHIELD -> buy(player, clan, GuildmasterShop.Offer.SHIELD);
+            case RELOCATION -> buy(player, clan, GuildmasterShop.Offer.RELOCATION);
         }
+    }
+
+    private void buy(Player player, Clan clan, GuildmasterShop.Offer offer) {
+        boolean given = plugin.getGuildmasterShop().buy(player, clan, offer);
+        // Redraw one tick later: the click is cancelled by the menu router and the prices/state just changed.
+        if (given) plugin.runSync(() -> {
+            if (player.isOnline() && player.getOpenInventory().getTopInventory().getHolder() instanceof Holder) {
+                open(player, clan);
+            }
+        });
     }
 }

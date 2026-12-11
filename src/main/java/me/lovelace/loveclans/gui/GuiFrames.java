@@ -52,7 +52,7 @@ public final class GuiFrames {
 
     /**
      * Content buttons centered in the single work row of a 27-slot menu (slots 11-15, side walls stay empty):
-     * 1 -> {13}, 2 -> {12, 14}, 3 -> {11, 13, 15}, 4 -> {10, 12, 14, 16}.
+     * 1 -> {13}, 2 -> {12, 14}, 3 -> {11, 13, 15}, 4 -> {10, 12, 14, 16}, 5 -> {10, 11, 13, 15, 16}, 6 -> {10, 11, 12, 14, 15, 16}.
      */
     public static int[] workRowSlots(int count) {
         return switch (count) {
@@ -60,7 +60,10 @@ public final class GuiFrames {
             case 1 -> new int[]{13};
             case 2 -> new int[]{12, 14};
             case 3 -> new int[]{11, 13, 15};
-            default -> new int[]{10, 12, 14, 16};
+            case 4 -> new int[]{10, 12, 14, 16};
+            // 5 and 6 buttons fill the row (slots 10-16) symmetrically around the gap that keeps them apart.
+            case 5 -> new int[]{10, 11, 13, 15, 16};
+            default -> new int[]{10, 11, 12, 14, 15, 16};
         };
     }
 

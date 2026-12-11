@@ -44,7 +44,7 @@ class VowsConfigTest {
         Map<String, Object> config = load("/config.yml");
         long configured = MoneyParser.parse(String.valueOf(path(config, "clans.recognition.cost")), MoneyParser.STANDARD);
         assertEquals(ClanRecognitionService.DEFAULT_COST, configured);
-        assertEquals(25 * 2_000L, configured, "25 gold coins");
+        assertEquals(3 * 2_000L, configured, "3 gold coins (owner, 2026-12-11)");
     }
 
     @Test

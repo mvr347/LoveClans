@@ -166,7 +166,7 @@ public final class ClanBannerListener implements Listener {
                 return;
             }
 
-            long cost = MoneyConfig.getScaled(plugin.getConfig(), "clans.creation-cost", 0L);
+            long cost = LoveCore.bypassing(player) ? 0L : MoneyConfig.getScaled(plugin.getConfig(), "clans.creation-cost", 0L);
             if (cost > 0) {
                 Optional<LoveEconomy> eco = LoveCore.service(LoveEconomy.class);
                 if (eco.isEmpty()) {
@@ -225,7 +225,8 @@ public final class ClanBannerListener implements Listener {
             return;
         }
 
-        long cost = MoneyConfig.getScaled(plugin.getConfig(), "clans.banner.cost", 10_000L);
+        // Bypass mode lifts the banner price (a price, not a protection of another clan).
+        long cost = LoveCore.bypassing(player) ? 0L : MoneyConfig.getScaled(plugin.getConfig(), "clans.banner.cost", 10_000L);
         if (cost <= 0) {
             giveBanner(player, cost);
             return;
@@ -254,7 +255,7 @@ public final class ClanBannerListener implements Listener {
             plugin.getMessages().send(player, "clan.banner.replacement-has-banner");
             return;
         }
-        long cost = plugin.getBannerReplacementService().cost();
+        long cost = LoveCore.bypassing(player) ? 0L : plugin.getBannerReplacementService().cost();
         Optional<LoveEconomy> economy = cost > 0 ? LoveCore.service(LoveEconomy.class) : Optional.empty();
         if (cost > 0 && economy.isEmpty()) {
             plugin.getMessages().send(player, "clan.creation-economy-unavailable");

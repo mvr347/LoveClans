@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ClanRecognitionService {
 
     /** 25 gold coins with the default 1 / 100 / 2 000 / 20 000 denominations - used only when the key is absent. */
-    static final long DEFAULT_COST = 50_000L;
+    static final long DEFAULT_COST = 6_000L;
 
     private final LoveClansPlugin plugin;
     private final Set<UUID> inProgress = ConcurrentHashMap.newKeySet();
@@ -36,6 +36,11 @@ public final class ClanRecognitionService {
 
     public long cost() {
         return Math.max(0L, MoneyConfig.getScaled(plugin.getConfig(), "clans.recognition.cost", DEFAULT_COST));
+    }
+
+    /** The price this player pays: bypass mode lifts it. */
+    public long cost(Player player) {
+        return LoveCore.bypassing(player) ? 0L : cost();
     }
 
     public static boolean isOwner(Clan clan, UUID playerId) {

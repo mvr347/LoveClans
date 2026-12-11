@@ -153,6 +153,14 @@ public final class RaidManager {
      *              for admin testing — {@code /loveclansadmin raid forcestart}.
      */
     public CompletableFuture<ClanRaid> startRaidAsync(Clan attacker, Clan defender, boolean force) {
+        return startRaidAsync(attacker, defender, force, false);
+    }
+
+    /**
+     * @param liftLimits the declaring player is in {@code /lea bypass}: the daily attacker/defender limits and the pair
+     *                   cooldown are not checked (owner, 2026-12-11). Online caps, shields and conflicts stay.
+     */
+    public CompletableFuture<ClanRaid> startRaidAsync(Clan attacker, Clan defender, boolean force, boolean liftLimits) {
         return plugin.supplySync(() -> {
             if (attacker.id().equals(defender.id())) {
                 throw new IllegalStateException("war.cannot-target-self");
@@ -202,10 +210,10 @@ public final class RaidManager {
             // Суточные лимиты
             int maxAttackerPerDay = plugin.getConfig().getInt("raid.max-raids-per-clan-per-day", 5);
             int maxDefenderPerDay = plugin.getConfig().getInt("raid.max-times-raided-per-day", 1);
-            if (countRaidsAsAttackerToday(attacker.id()) >= maxAttackerPerDay) {
+            if (!liftLimits && countRaidsAsAttackerToday(attacker.id()) >= maxAttackerPerDay) {
                 throw new IllegalStateException("raid.limit-reached-attacker");
             }
-            if (countRaidsAsDefenderToday(defender.id()) >= maxDefenderPerDay) {
+            if (!liftLimits && countRaidsAsDefenderToday(defender.id()) >= maxDefenderPerDay) {
                 throw new IllegalStateException("raid.limit-reached-defender");
             }
 
@@ -213,7 +221,7 @@ public final class RaidManager {
             AbstractMap.SimpleImmutableEntry<UUID, UUID> pair = pairKey(attacker.id(), defender.id());
             long checkNow = System.currentTimeMillis();
             Long lastRaidTime = raidCooldowns.get(pair);
-            if (lastRaidTime != null && (checkNow - lastRaidTime < cooldownDuration(attacker).toMillis())) {
+            if (!liftLimits && lastRaidTime != null && (checkNow - lastRaidTime < cooldownDuration(attacker).toMillis())) {
                 long remainingSeconds = (cooldownDuration(attacker).toMillis() - (checkNow - lastRaidTime)) / 1000;
                 throw new WarCooldownException(remainingSeconds);
             }

@@ -1,5 +1,6 @@
 package me.lovelace.loveclans.service;
 
+import dev.lovelace.lovecore.api.LoveCore;
 import me.lovelace.loveclans.LoveClansPlugin;
 import me.lovelace.loveclans.model.Clan;
 import me.lovelace.loveclans.model.ClanPermission;
@@ -43,7 +44,8 @@ public final class GuildShieldService {
         if (plugin.getModifierManager().hasGuildShield(clan.id())) {
             return Optional.of(new Block("deny.guild-shield.already-active", Map.of()));
         }
-        if (plugin.getModifierManager().hasGuildShieldCooldown(clan.id())) {
+        // Bypass mode lifts the clan's own shield pause; being in conflict / blockaded / already shielded still blocks.
+        if (plugin.getModifierManager().hasGuildShieldCooldown(clan.id()) && !LoveCore.bypassing(Bukkit.getPlayer(actorId))) {
             long remaining = plugin.getModifierManager().getGuildShieldCooldownRemaining(clan.id());
             return Optional.of(new Block("deny.guild-shield.cooldown", Map.of("time", TimeUtil.formatDuration(remaining))));
         }
@@ -60,7 +62,10 @@ public final class GuildShieldService {
         long shieldHours = plugin.getConfig().getLong("diplomacy.guild-shield.duration-hours", 24L);
         long cooldownDays = plugin.getConfig().getLong("diplomacy.guild-shield.cooldown-days", 7L);
         plugin.getModifierManager().grantGuildShield(clan.id(), shieldHours);
-        plugin.getModifierManager().grantGuildShieldCooldown(clan.id(), cooldownDays);
+        // A bypassing player does not start the pause either, otherwise the test run would lock the real clan out.
+        if (!LoveCore.bypassing(player)) {
+            plugin.getModifierManager().grantGuildShieldCooldown(clan.id(), cooldownDays);
+        }
 
         player.getWorld().playSound(player.getLocation(), Sound.ITEM_TOTEM_USE, 1.0f, 1.0f);
         player.getWorld().spawnParticle(Particle.TOTEM_OF_UNDYING, player.getLocation().add(0, 1, 0), 35, 0.5, 0.5, 0.5, 0.1);

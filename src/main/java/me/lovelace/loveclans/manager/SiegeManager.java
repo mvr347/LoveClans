@@ -218,6 +218,15 @@ public final class SiegeManager {
     }
 
     public CompletableFuture<ClanSiege> startSiegeAsync(Clan attacker, Clan defender, TerritoryKey territoryKey, boolean force) {
+        return startSiegeAsync(attacker, defender, territoryKey, force, false);
+    }
+
+    /**
+     * @param liftLimits the declaring player is in {@code /lea bypass}: the pair cooldown and the weekly attacker/defender
+     *                   limits are not checked (owner, 2026-12-11). Capital, concurrency, online and level checks stay.
+     */
+    public CompletableFuture<ClanSiege> startSiegeAsync(Clan attacker, Clan defender, TerritoryKey territoryKey, boolean force,
+                                                        boolean liftLimits) {
         if (force) {
       return plugin
           .supplySync(() -> startSiegeInternal(attacker, defender, territoryKey, true))
@@ -256,7 +265,7 @@ public final class SiegeManager {
                                                       && r.attackerClanId().equals(attacker.id())
                                                       && r.endedAt() >= weekAgo)
                                           .count();
-                                  if (recentAttacks >= maxAttacks) {
+                                  if (!liftLimits && recentAttacks >= maxAttacks) {
                                     throw new IllegalStateException("siege.weekly-attacker-limit");
                                   }
 
@@ -268,17 +277,21 @@ public final class SiegeManager {
                                                       && r.defenderClanId().equals(defender.id())
                                                       && r.endedAt() >= weekAgo)
                                           .count();
-                                  if (recentDefends >= maxDefends) {
+                                  if (!liftLimits && recentDefends >= maxDefends) {
                                     throw new IllegalStateException("siege.weekly-defender-limit");
                                   }
 
                                   return startSiegeInternal(
-                                      attacker, defender, territoryKey, false);
+                                      attacker, defender, territoryKey, false, liftLimits);
                                 })))
         .thenCompose(this::persistDeclaration);
     }
 
     private ClanSiege startSiegeInternal(Clan attacker, Clan defender, TerritoryKey territoryKey, boolean force) {
+        return startSiegeInternal(attacker, defender, territoryKey, force, false);
+    }
+
+    private ClanSiege startSiegeInternal(Clan attacker, Clan defender, TerritoryKey territoryKey, boolean force, boolean liftLimits) {
         AbstractMap.SimpleImmutableEntry<UUID, UUID> cooldownKey = pairKey(attacker.id(), defender.id());
         long now = System.currentTimeMillis();
 
@@ -334,7 +347,7 @@ public final class SiegeManager {
             }
 
             Long lastSiegeTime = siegeCooldowns.get(cooldownKey);
-            if (lastSiegeTime != null && (now - lastSiegeTime < cooldownDuration(attacker).toMillis())) {
+            if (!liftLimits && lastSiegeTime != null && (now - lastSiegeTime < cooldownDuration(attacker).toMillis())) {
                 long remainingSeconds = (cooldownDuration(attacker).toMillis() - (now - lastSiegeTime)) / 1000;
                 throw new WarCooldownException(remainingSeconds);
             }

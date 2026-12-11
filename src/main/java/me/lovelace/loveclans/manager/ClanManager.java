@@ -71,6 +71,8 @@ public final class ClanManager {
     private final Map<UUID, Map<UUID, Long>> rejoinCooldowns = new ConcurrentHashMap<>();
     // Отметки времени последнего создания клана каждым игроком, для clans.creation-cooldown-seconds.
     private final Map<UUID, Long> creationCooldowns = new ConcurrentHashMap<>();
+    // Founders whose clan price was lifted by bypass mode: their failed founding refunds nothing (main thread only).
+    private final java.util.Set<UUID> bypassedCreations = ConcurrentHashMap.newKeySet();
     // Активные сессии основания клана (Шаг A -> Шаг B -> Шаг C)
     private final Map<UUID, FoundationSession> foundationSessions = new ConcurrentHashMap<>();
     private final Map<UUID, ItemStack[]> chestCache = new ConcurrentHashMap<>();
@@ -391,8 +393,11 @@ public final class ClanManager {
                 throw new IllegalStateException("clan.creation-blocked-politeness");
             }
 
+            // Bypass mode lifts the founder's own creation cooldown and price (checked on the main thread, see supplySync).
+            boolean founderBypass = LoveCore.bypassing(Bukkit.getPlayer(founderId));
+            bypassedCreations.remove(founderId); // only the latest attempt counts
             long cooldownSeconds = plugin.getConfig().getLong("clans.creation-cooldown-seconds", 0L);
-            if (cooldownSeconds > 0) {
+            if (cooldownSeconds > 0 && !founderBypass) {
                 Long lastCreatedAt = creationCooldowns.get(founderId);
                 if (lastCreatedAt != null) {
                     long remaining = (lastCreatedAt + cooldownSeconds * 1000L) - System.currentTimeMillis();
@@ -412,6 +417,11 @@ public final class ClanManager {
             // средств до создания клана, списываем — уже после успешного создания, чтобы не забирать
             // предметы при отмене события/ошибке.
             long creationCost = MoneyConfig.getScaled(plugin.getConfig(), "clans.creation-cost", 0L);
+            if (founderBypass && creationCost > 0) {
+                // Remember that nothing was charged: a failed founding must not "refund" coins that were never taken.
+                bypassedCreations.add(founderId);
+                creationCost = 0L;
+            }
             boolean chargeCreationCost = creationCost > 0;
             Optional<LoveEconomy> creationEconomy = Optional.empty();
             if (chargeCreationCost) {
@@ -649,7 +659,8 @@ public final class ClanManager {
                 throw new IllegalStateException("clan.member-limit-reached");
             }
             Long cooldownEnd = rejoinCooldowns.getOrDefault(playerId, Map.of()).get(clan.id());
-            if (cooldownEnd != null && cooldownEnd > System.currentTimeMillis()) {
+            if (cooldownEnd != null && cooldownEnd > System.currentTimeMillis()
+                    && !LoveCore.bypassing(Bukkit.getPlayer(playerId))) {
                 throw new IllegalStateException("clan.rejoin-cooldown");
             }
             clan.addMember(playerId, rank);
@@ -1105,6 +1116,7 @@ public final class ClanManager {
 
     public Optional<Long> getCreationCooldownRemaining(UUID founderId) {
         if (founderId == null) return Optional.empty();
+        if (LoveCore.bypassing(Bukkit.getPlayer(founderId))) return Optional.empty();
         long cooldownSeconds = plugin.getConfig().getLong("clans.creation-cooldown-seconds", 0L);
         if (cooldownSeconds <= 0) return Optional.empty();
         Long lastCreatedAt = creationCooldowns.get(founderId);
@@ -1206,6 +1218,7 @@ public final class ClanManager {
                             addExperienceAsync(created,
                                     plugin.getConfig().getLong("leveling.territory-claim-exp", 150L));
                             markClanCreated(player.getUniqueId());
+                            bypassedCreations.remove(player.getUniqueId());
                             clearFoundationSession(player.getUniqueId());
                             plugin.getAdvancedClaimsHook().hideClaimBorder(player);
                             plugin.getMessages().send(player, "gui.banner-create.success",
@@ -1243,6 +1256,8 @@ public final class ClanManager {
     private void refundCreationCost(Player player) {
         long cost = MoneyConfig.getScaled(plugin.getConfig(), "clans.creation-cost", 0L);
         if (cost <= 0 || player == null) return;
+        // Nothing was charged when bypass mode lifted the price: refunding would print coins.
+        if (bypassedCreations.remove(player.getUniqueId())) return;
         if (!player.isOnline()) {
             // Coins are inventory items, so an offline player cannot be paid now: queue the refund
             // and deliver it on the next join (see deliverPendingItems).

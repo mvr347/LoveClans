@@ -97,6 +97,7 @@ public final class LoveClansPlugin extends JavaPlugin {
     private final me.lovelace.loveclans.activity.ConflictParticipants conflictParticipants = new me.lovelace.loveclans.activity.ConflictParticipants();
     private RitualManager ritualManager;
     private ClanRecognitionService recognitionService;
+    private me.lovelace.loveclans.service.GuildmasterShop guildmasterShop;
     private ClanBannerReplacementService bannerReplacementService;
     private me.lovelace.loveclans.manager.PeaceService peaceService;
     private me.lovelace.loveclans.storage.ConflictCooldownStore conflictCooldownStore;
@@ -185,6 +186,7 @@ public final class LoveClansPlugin extends JavaPlugin {
         migrateNpcBindings();
         contractManager = new ContractManager(this, storage);
         recognitionService = new ClanRecognitionService(this);
+        guildmasterShop = new me.lovelace.loveclans.service.GuildmasterShop(this);
         bannerReplacementService = new ClanBannerReplacementService(this);
         peaceService = new me.lovelace.loveclans.manager.PeaceService(this);
         diplomacyManager = new DiplomacyManager(this, storage);
@@ -649,6 +651,10 @@ public final class LoveClansPlugin extends JavaPlugin {
 
     public AdvancedClaimsHook getAdvancedClaimsHook() {
         return advancedClaimsHook;
+    }
+
+    public me.lovelace.loveclans.service.GuildmasterShop getGuildmasterShop() {
+        return guildmasterShop;
     }
 
     public ClanRecognitionService getRecognitionService() {
