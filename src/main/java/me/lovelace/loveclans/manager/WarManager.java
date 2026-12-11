@@ -114,6 +114,15 @@ public final class WarManager {
      *              весь остальной эффект (индексация, кулдаун, снятие блокад) отрабатывают как обычно.
      */
     public CompletableFuture<ClanWar> startWarAsync(Clan attacker, Clan defender, TerritoryKey territory, boolean force) {
+        return startWarAsync(attacker, defender, territory, force, false);
+    }
+
+    /**
+     * @param liftPairCooldown the declaring player is in {@code /lea bypass}: the pair cooldown is not checked
+     *                         (owner, 2026-12-11). Every other readiness check stays; the caller reads the flag on the main thread.
+     */
+    public CompletableFuture<ClanWar> startWarAsync(Clan attacker, Clan defender, TerritoryKey territory, boolean force,
+                                                    boolean liftPairCooldown) {
         return plugin.supplySync(() -> {
             // Never skipped, not even by force: a clan fighting itself farms its own rewards and loot.
             if (attacker.id().equals(defender.id())) {
@@ -171,7 +180,7 @@ public final class WarManager {
                 }
 
                 Long lastWarTime = warCooldowns.get(cooldownKey);
-                if (lastWarTime != null && (now - lastWarTime < warCooldownDuration().toMillis())) {
+                if (!liftPairCooldown && lastWarTime != null && (now - lastWarTime < warCooldownDuration().toMillis())) {
                     long remainingSeconds = (warCooldownDuration().toMillis() - (now - lastWarTime)) / 1000;
                     throw new WarCooldownException(remainingSeconds);
                 }

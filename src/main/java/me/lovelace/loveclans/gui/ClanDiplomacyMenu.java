@@ -757,7 +757,7 @@ public final class ClanDiplomacyMenu {
                 .filter(m -> m.rank() == ClanRank.LEADER || m.rank() == ClanRank.GUARDIAN)
                 .anyMatch(m -> Bukkit.getPlayer(m.playerId()) != null);
         b.require("leader-target", defLeaderOrGuardian, "deny.war.defender-no-leader");
-        cooldownRequirement(b, "deny.war.cooldown", war.getCooldownRemaining(sourceClan.id(), targetClan.id()), targetClan);
+        cooldownRequirement(b, "deny.war.cooldown", dev.lovelace.lovecore.api.LoveCore.bypassing(player) ? 0L : war.getCooldownRemaining(sourceClan.id(), targetClan.id()), targetClan);
         return b.build();
     }
 
@@ -793,7 +793,7 @@ public final class ClanDiplomacyMenu {
         Map<String, String> defPh = Map.of("min", String.valueOf(minDefOnline), "current", String.valueOf(defOnline));
         b.require("online-self", atkOnline >= minAtkOnline, atkPh, "deny.siege.not-enough-attackers", atkPh);
         b.require("online-target", defOnline >= minDefOnline, defPh, "deny.siege.not-enough-defenders", defPh);
-        cooldownRequirement(b, "deny.war.cooldown", siege.getCooldownRemaining(sourceClan.id(), targetClan.id()), targetClan);
+        cooldownRequirement(b, "deny.war.cooldown", dev.lovelace.lovecore.api.LoveCore.bypassing(player) ? 0L : siege.getCooldownRemaining(sourceClan.id(), targetClan.id()), targetClan);
         long declareFee = plugin.getConfig().getLong("siege.declare-treasury-fee", 500L);
         Map<String, String> feePh = Map.of("cost", me.lovelace.loveclans.util.CoinFormat.format(declareFee), "have", me.lovelace.loveclans.util.CoinFormat.format(sourceClan.chestMoney()));
         b.require("fee", declareFee <= 0 || sourceClan.chestMoney() >= declareFee, feePh, "deny.siege.not-enough-treasury", feePh);
@@ -831,9 +831,9 @@ public final class ClanDiplomacyMenu {
         int defToday = raid.countRaidsAsDefenderToday(targetClan.id());
         Map<String, String> atkDay = Map.of("used", String.valueOf(atkToday), "max", String.valueOf(maxAtkPerDay));
         Map<String, String> defDay = Map.of("used", String.valueOf(defToday), "max", String.valueOf(maxDefPerDay));
-        b.require("daily-self", atkToday < maxAtkPerDay, atkDay, "deny.raid.daily-attacker-limit", atkDay);
-        b.require("daily-target", defToday < maxDefPerDay, defDay, "deny.raid.daily-defender-limit", defDay);
-        cooldownRequirement(b, "deny.raid.cooldown", raid.getCooldownRemaining(sourceClan.id(), targetClan.id()), targetClan);
+        b.require("daily-self", atkToday < maxAtkPerDay || dev.lovelace.lovecore.api.LoveCore.bypassing(player), atkDay, "deny.raid.daily-attacker-limit", atkDay);
+        b.require("daily-target", defToday < maxDefPerDay || dev.lovelace.lovecore.api.LoveCore.bypassing(player), defDay, "deny.raid.daily-defender-limit", defDay);
+        cooldownRequirement(b, "deny.raid.cooldown", dev.lovelace.lovecore.api.LoveCore.bypassing(player) ? 0L : raid.getCooldownRemaining(sourceClan.id(), targetClan.id()), targetClan);
         return b.build();
     }
 
@@ -854,6 +854,7 @@ public final class ClanDiplomacyMenu {
     }
 
     public void handleWarDeclare(Player player, Clan sourceClan, Clan targetClan) {
+        final boolean liftLimits = dev.lovelace.lovecore.api.LoveCore.bypassing(player);
         Optional<DenyResult> deny = checkWarDeny(player, sourceClan, targetClan);
         if (deny.isPresent()) {
             plugin.getMessages().sendDeny(player, deny.get().key(), deny.get().placeholders());
@@ -875,12 +876,13 @@ public final class ClanDiplomacyMenu {
                         return;
                     }
                     me.lovelace.loveclans.util.CasusDeclaration.declare(plugin, player, cbRequired, targetClan.id(), "WAR",
-                            () -> plugin.getWarManager().startWarAsync(sourceClan, targetClan, territory.get()));
+                            () -> plugin.getWarManager().startWarAsync(sourceClan, targetClan, territory.get(), false, liftLimits));
                 },
                 () -> plugin.runSync(() -> open(player, sourceClan, targetClan)));
     }
 
     public void handleSiegeDeclare(Player player, Clan sourceClan, Clan targetClan) {
+        final boolean liftLimits = dev.lovelace.lovecore.api.LoveCore.bypassing(player);
         Optional<DenyResult> deny = checkSiegeDeny(player, sourceClan, targetClan);
         if (deny.isPresent()) {
             plugin.getMessages().sendDeny(player, deny.get().key(), deny.get().placeholders());
@@ -902,12 +904,13 @@ public final class ClanDiplomacyMenu {
                         return;
                     }
                     me.lovelace.loveclans.util.CasusDeclaration.declare(plugin, player, cbRequired, targetClan.id(), "SIEGE",
-                            () -> plugin.getSiegeManager().startSiegeAsync(sourceClan, targetClan, territory.get()));
+                            () -> plugin.getSiegeManager().startSiegeAsync(sourceClan, targetClan, territory.get(), false, liftLimits));
                 },
                 () -> plugin.runSync(() -> open(player, sourceClan, targetClan)));
     }
 
     public void handleRaidDeclare(Player player, Clan sourceClan, Clan targetClan) {
+        final boolean liftLimits = dev.lovelace.lovecore.api.LoveCore.bypassing(player);
         Optional<DenyResult> deny = checkRaidDeny(player, sourceClan, targetClan);
         if (deny.isPresent()) {
             plugin.getMessages().sendDeny(player, deny.get().key(), deny.get().placeholders());
@@ -916,7 +919,7 @@ public final class ClanDiplomacyMenu {
         plugin.getGuiManager().openConfirm(player, sourceClan,
                 plugin.getMessages().component("gui.confirm.raid.title", Map.of("tag", targetClan.tag(), "color", targetClan.tagColor()), player),
                 plugin.getGuiManager().confirmEffects(player, "raid", Map.of("tag", targetClan.tag(), "color", targetClan.tagColor())),
-                () -> plugin.getRaidManager().startRaidAsync(sourceClan, targetClan)
+                () -> plugin.getRaidManager().startRaidAsync(sourceClan, targetClan, false, liftLimits)
                         .exceptionally(t -> { plugin.runSync(() -> plugin.sendOperationError(player, t)); return null; }),
                 () -> plugin.runSync(() -> open(player, sourceClan, targetClan)));
     }
