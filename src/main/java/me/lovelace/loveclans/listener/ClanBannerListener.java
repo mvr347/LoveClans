@@ -244,6 +244,29 @@ public final class ClanBannerListener implements Listener {
         BannerPurchaseConfirmMenu.open(player, plugin, cost, economy.get().has(player, cost));
     }
 
+    /**
+     * Why the banner desk would refuse this player right now, as a short code, or null when it would let them buy
+     * (2026-12-12: the craftsman hub greys its button out instead of opening a desk that cannot be used).
+     * Mirrors the refusals of {@link #openBannerDesk} and {@link #openReplacement}; the desk still re-checks on purchase.
+     * Codes: already-in-clan, has-banner, no-economy, no-funds.
+     */
+    public String deskBlock(Player player) {
+        boolean free = LoveCore.bypassing(player);
+        long cost;
+        if (plugin.getClanManager().getPlayerClan(player.getUniqueId()).isPresent()) {
+            Optional<Clan> clan = plugin.getBannerReplacementService().eligibleClan(player);
+            if (clan.isEmpty()) return "already-in-clan";
+            if (plugin.getClanManager().getClanItemFactory().hasExistingBanner(player, "CAPITAL", clan.get().id())) return "has-banner";
+            cost = free ? 0L : plugin.getBannerReplacementService().cost();
+        } else {
+            cost = free ? 0L : MoneyConfig.getScaled(plugin.getConfig(), "clans.banner.cost", 10_000L);
+        }
+        if (cost <= 0) return null;
+        Optional<LoveEconomy> economy = LoveCore.service(LoveEconomy.class);
+        if (economy.isEmpty()) return "no-economy";
+        return economy.get().has(player, cost) ? null : "no-funds";
+    }
+
     private void openReplacement(Player player) {
         Optional<Clan> clan = plugin.getBannerReplacementService().eligibleClan(player);
         if (clan.isEmpty()) {
