@@ -55,11 +55,11 @@ clans:
 
   # 2026-10-12: перенос столицы по Печати переноса (меню территории → кнопка «Перенос столицы»).
   # 72 часа между переносами: без паузы клан мог бы «убегать» из-под осады, перенося столицу в последнюю минуту.
-  # itemsadder-id пустой — печать выглядит как бумага; её выдаёт /loveclansadmin seal give <игрок>.
+  # itemsadder-id пустой — знамя переноса выглядит как бумага (2026-12-12: предмет переименован из «печати», IA-текстура transport_flag); её выдаёт /loveclansadmin seal give <игрок>.
   capital:
     relocate-cooldown-hours: 72
     relocation-seal:
-      itemsadder-id: ""
+      itemsadder-id: "voidcore:transport_flag"
 
   gifts:
     enabled: true
@@ -1092,5 +1092,6 @@ diplomacy:
     pact-signed: { nap: 5, trade: 8, alliance: 10 }
   blockade-exclusive: true
   guild-shield:
+    itemsadder-id: "voidcore:guild_shield_emblem"
     duration-hours: 24
     cooldown-days: 7
