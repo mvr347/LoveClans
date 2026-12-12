@@ -145,7 +145,7 @@ admin:
   siege-nothing-to-skip: "<prefix><red>Нет осады в стадии подготовки."
   clan-recognized: "<prefix><green>Клан <yellow><tag></yellow> (<white><name></white>) получил статус признанного клана."
   clan-unrecognized: "<prefix><yellow>Клан <yellow><tag></yellow> (<white><name></white>) теперь является непризнанным кланом."
-  seal-given: "<prefix><green>Печать переноса выдана игроку <white><player></white>."
+  seal-given: "<prefix><green>Знамя переноса выдано игроку <white><player></white>."
   givebanner:
     success: "<prefix><green>Знамя основания клана выдано игроку <white><player></white>."
   npc:
@@ -431,7 +431,7 @@ clan:
     admin-points: "<aqua>/loveclansadmin points <add|remove|set> <tag> <amount></aqua> <gray>- изменить очки улучшений клана</gray>"
     admin-recognize: "<aqua>/loveclansadmin recognize/unrecognize <tag></aqua> <gray>- присвоить или отозвать признание клана</gray>"
     admin-givebanner: "<aqua>/loveclansadmin givebanner <player></aqua> <gray>- выдать знамя основания клана</gray>"
-    admin-seal: "<aqua>/loveclansadmin seal give <player></aqua> <gray>- выдать Печать переноса столицы</gray>"
+    admin-seal: "<aqua>/loveclansadmin seal give <player></aqua> <gray>- выдать Знамя переноса столицы</gray>"
     admin-shield: "<aqua>/loveclansadmin shield <give|clear> ...</aqua> <gray>- выдать или снять Гильдейский щит клана</gray>"
 
 gift:
@@ -1276,8 +1276,8 @@ gui:
       # 2026-12-10: Гильдмастер продаёт Гильдейский щит и печать переноса столицы. Лор без разделителя и клика:
       # их добавляет меню (LoreBlocks), чтобы заблокированная кнопка показывала причину вместо клика.
       shield:
-        name: "<aqua>Гильдейский щит"
-        action: "купить щит"
+        name: "<aqua>Эмблема гильдии"
+        action: "купить эмблему"
         reason-funds: "Не хватает <white><missing></white> монет"
         lore:
           - "<dark_gray>Защита клана"
@@ -1295,7 +1295,7 @@ gui:
           - "  <gray>Щит: <white><cost>"
       relocation:
         name: "<aqua>Перенос столицы"
-        action: "купить печать переноса"
+        action: "купить знамя переноса"
         reason-funds: "Не хватает <white><missing></white> монет"
         lore:
           - "<dark_gray>Территория клана"
@@ -1315,8 +1315,8 @@ gui:
       no-space: "<prefix><red>Нет места в инвентаре <gray>· <yellow>освободите слот и повторите"
       no-funds: "<prefix><red>Не хватает <white><missing></white> монет <gray>· <yellow>деньги не списаны"
       failed-refunded: "<prefix><red>Не удалось выдать предмет <gray>· <yellow>монеты возвращены"
-      bought-shield: "<prefix><green>Куплен <aqua>Гильдейский щит</aqua> за <white><cost></white> <gray>· <yellow>активируйте его в меню столицы"
-      bought-relocation: "<prefix><green>Куплена <aqua>печать переноса столицы</aqua> за <white><cost></white> <gray>· <yellow>используйте её в меню столицы"
+      bought-shield: "<prefix><green>Куплена <aqua>Эмблема гильдии</aqua> за <white><cost></white> <gray>· <yellow>активируйте его в меню столицы"
+      bought-relocation: "<prefix><green>Куплено <aqua>знамя переноса столицы</aqua> за <white><cost></white> <gray>· <yellow>используйте её в меню столицы"
   recognition:
     title: "<gray>Признание клана"
     info-name: "<gold>Признать клан <color><tag>"
@@ -1470,8 +1470,8 @@ gui:
         - "  <gray>возьмите предмет курсором из инвентаря"
         - "  <gray>и приложите его к нужной кнопке."
     shield:
-      name: "<aqua>Гильдейский щит"
-      name-active: "<aqua>Гильдейский щит <dark_gray>| <green>Действует"
+      name: "<aqua>Эмблема гильдии"
+      name-active: "<aqua>Эмблема гильдии <dark_gray>| <green>Действует"
       lore:
         - "<dark_gray>Защитный эдикт гильдий"
         - ""
@@ -1487,23 +1487,23 @@ gui:
         - "<dark_gray>▪ <gray>Сейчас:"
         - "  <green>✓ <gray>Клан под защитой ещё <white><time>"
         - "  <gray>Идущие конфликты щит не отменяет"
-      action: "кликнуть по кнопке Гильдейским щитом с курсора"
-      need-item: "<prefix><white>Возьмите Гильдейский щит курсором и кликните им по кнопке."
+      action: "кликнуть по кнопке Эмблемой гильдии с курсора"
+      need-item: "<prefix><white>Возьмите Эмблему гильдии курсором и кликните им по кнопке."
     relocate:
       name: "<gold>Перенос столицы"
       lore:
-        - "<dark_gray>Печать переноса"
+        - "<dark_gray>Знамя переноса столицы"
         - ""
         - "<dark_gray>▪ <gray>Эффект:"
         - "  <red>− <gray>Текущая территория разрушается"
         - "  <green>+ <gray>Знамя столицы окажется у вас в руке"
-        - "  <gray>Печать переноса тратится сразу"
+        - "  <gray>Знамя переноса тратится сразу"
         - ""
         - "<dark_gray>▪ <gray>Ограничения:"
         - "  <gray>Только признанный клан"
         - "  <yellow>⌛ <gray>Раз в <white><hours> ч"
-      action: "кликнуть по кнопке Печатью переноса с курсора"
-      need-item: "<prefix><white>Возьмите Печать переноса курсором и кликните ею по кнопке."
+      action: "кликнуть по кнопке Знаменем переноса с курсора"
+      need-item: "<prefix><white>Возьмите Знамя переноса курсором и кликните им по кнопке."
       done: "<prefix><green>Территория разрушена. Знамя столицы в вашей руке — установите его на новом месте."
   clan-list:
     title: "<gold>Список кланов <white>- Страница <page>/<max>"
@@ -3314,16 +3314,16 @@ item:
   # секции `▪` вместо «жёлтых» инструкций (жёлтый - акцент, а не основной текст). Предметы лежат в инвентаре, а не в меню,
   # поэтому строк кликов нет: «как использовать» описывается секцией. Курсив снимает ClanItemFactory/ItemBuilder.upright.
   relocation-seal:
-    name: "<gold>Печать переноса"
+    name: "<gold>Знамя переноса столицы"
     lore:
-      - "<dark_gray>Одноразовая печать гильдий"
+      - "<dark_gray>Одноразовое знамя гильдий"
       - ""
       - "<dark_gray>▪ <gray>Эффект:"
       - "  <red>− <gray>Старая территория разрушается"
       - "  <green>+ <gray>Знамя столицы возвращается в руку"
       - ""
       - "<dark_gray>▪ <gray>Как использовать:"
-      - "  <gray>Возьмите печать курсором и приложите к кнопке"
+      - "  <gray>Возьмите знамя курсором и приложите к кнопке"
       - "  <gray>«Перенос столицы» в меню территории клана."
   foundation-banner:
     name: "<gold>Знамя Основания клана <white><clan>"
@@ -3431,7 +3431,7 @@ item:
       - ""
       - "<gray>Повод сомнительный, но оплачен звонкой монетой."
   guild-shield:
-    name: "<aqua>Гильдейский щит"
+    name: "<aqua>Эмблема гильдии"
     lore:
       - "<dark_gray>Защитный эдикт гильдий"
       - ""
