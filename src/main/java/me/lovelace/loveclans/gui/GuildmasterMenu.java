@@ -158,7 +158,8 @@ public final class GuildmasterMenu {
         boolean noFunds = cost > have;
         if (denial.isEmpty() && !noFunds) {
             lore.addAll(LoreBlocks.clicks(messages, player, List.of(hint)));
-            return ItemBuilder.head(offer == GuildmasterShop.Offer.SHIELD ? ItemBuilder.HEAD_RELATION_ALLIED : ItemBuilder.HEAD_RELOCATE_TERRITORY)
+            // The button shows the real item being sold (custom texture when ItemsAdder has it).
+            return ItemBuilder.of(shop.icon(offer))
                     .name(messages.component(prefix + ".name", player))
                     .lore(lore)
                     .build();
@@ -253,7 +254,19 @@ public final class GuildmasterMenu {
         }
     }
 
+    /** gui_gen confirm window first; the purchase itself re-checks every rule when "yes" is clicked. */
     private void buy(Player player, Clan clan, GuildmasterShop.Offer offer) {
+        var messages = plugin.getMessages();
+        Map<String, String> values = Map.of("cost", CoinFormat.format(plugin.getGuildmasterShop().price(offer, player)));
+        String kind = "gui.guildmaster.confirm." + offer.configKey;
+        plugin.getGuiManager().openConfirm(player, clan,
+                messages.component(kind + ".title", values, player),
+                messages.components(kind + ".effects", values, player),
+                () -> buyNow(player, clan, offer),
+                () -> open(player, clan));
+    }
+
+    private void buyNow(Player player, Clan clan, GuildmasterShop.Offer offer) {
         boolean given = plugin.getGuildmasterShop().buy(player, clan, offer);
         // Redraw one tick later: the click is cancelled by the menu router and the prices/state just changed.
         if (given) plugin.runSync(() -> {
