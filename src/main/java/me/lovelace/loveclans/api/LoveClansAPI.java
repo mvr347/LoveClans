@@ -224,4 +224,13 @@ public final class LoveClansAPI {
                 ? plugin.getStorage().updateClanChestMoney(clan.id(), clan.chestMoney()).thenApply(ignored -> true)
                 : CompletableFuture.completedFuture(false));
     }
+
+    /**
+     * Why the clan banner desk would refuse the player now (codes: already-in-clan, has-banner, no-economy, no-funds,
+     * unavailable), or null when they can buy. Main thread; called by LoveTweaks' craftsman hub through reflection.
+     */
+    public String bannerDeskBlock(org.bukkit.entity.Player player) {
+        var listener = plugin.getBannerListener();
+        return listener == null ? "unavailable" : listener.deskBlock(player);
+    }
 }
