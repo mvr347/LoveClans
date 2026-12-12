@@ -86,6 +86,17 @@ public final class GuildmasterShop {
         };
     }
 
+    /** A fresh copy of the sold item, used as the shop button icon. */
+    public ItemStack icon(Offer offer) {
+        ItemStack item = createItem(offer);
+        var meta = item.getItemMeta();
+        if (meta != null) { // the button writes its own lore; the item's own lines would be doubled
+            meta.lore(null);
+            item.setItemMeta(meta);
+        }
+        return item;
+    }
+
     private ItemStack createItem(Offer offer) {
         return switch (offer) {
             case SHIELD -> plugin.getItemFactory().createGuildShieldItem();

@@ -1,15 +1,12 @@
 package me.lovelace.loveclans.listener;
 
 import me.lovelace.loveclans.LoveClansPlugin;
-import me.lovelace.loveclans.model.Clan;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.Action;
 import org.bukkit.event.player.PlayerInteractEvent;
 import org.bukkit.inventory.ItemStack;
-
-import java.util.Optional;
 
 public final class GuildShieldListener implements Listener {
     private final LoveClansPlugin plugin;
@@ -30,16 +27,8 @@ public final class GuildShieldListener implements Listener {
 
         event.setCancelled(true);
         Player player = event.getPlayer();
-        Optional<Clan> clanOpt = plugin.getClanManager().getPlayerClan(player.getUniqueId());
-        if (clanOpt.isEmpty()) {
-            plugin.getMessages().send(player, "clan.not-in-clan");
-            return;
-        }
-        Clan clan = clanOpt.get();
-
-        // Same rules and effects as the capital-menu button; the item is only spent when the shield really went up.
-        if (plugin.getGuildShieldService().activate(player, clan)) {
-            item.setAmount(item.getAmount() - 1);
-        }
+        // Owner decision 2026-12-12: the emblem is activated by dropping it on the capital in the capital menu,
+        // not by a right click, so a stray click can no longer burn it.
+        plugin.getMessages().send(player, "item.guild-shield.use-in-menu");
     }
 }

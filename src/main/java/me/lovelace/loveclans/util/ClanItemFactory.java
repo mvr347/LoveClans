@@ -356,12 +356,18 @@ public final class ClanItemFactory {
         return takeCasusBelli(player, targetClanId, conflictType).isPresent();
     }
 
+    static final String DEFAULT_SHIELD_IA = "voidcore:guild_shield_emblem";
+    static final String DEFAULT_SEAL_IA = "voidcore:transport_flag";
+
+    static String blankToDefault(String value, String fallback) {
+        return value == null || value.isBlank() ? fallback : value;
+    }
+
     public ItemStack createGuildShieldItem() {
         ItemStack item = null;
-        String iaId = plugin.getConfig().getString("diplomacy.guild-shield.itemsadder-id", "");
-        if (iaId != null && !iaId.isBlank()) {
-            item = ItemsAdderHook.createCustomStack(iaId);
-        }
+        // A blank value saved in an older config.yml must not hide the default texture (Bukkit defaults only fill ABSENT keys).
+        String iaId = blankToDefault(plugin.getConfig().getString("diplomacy.guild-shield.itemsadder-id", ""), DEFAULT_SHIELD_IA);
+        item = ItemsAdderHook.createCustomStack(iaId);
         if (item == null) {
             item = new ItemStack(Material.SHIELD);
         }
@@ -378,7 +384,7 @@ public final class ClanItemFactory {
             List<Component> lore = new java.util.ArrayList<>(uprightAll(messages.components("item.guild-shield.lore", values, null)));
             lore.add(Component.empty());
             lore.addAll(uprightAll(LoreBlocks.clicks(messages, null, List.of(
-                    LoreBlocks.hint(messages, LoreBlocks.Click.RIGHT, "item.guild-shield.action")))));
+                    LoreBlocks.hint(messages, LoreBlocks.Click.LEFT, "item.guild-shield.action")))));
             meta.lore(lore);
             meta.addEnchant(org.bukkit.enchantments.Enchantment.UNBREAKING, 1, true);
             meta.addItemFlags(org.bukkit.inventory.ItemFlag.HIDE_ENCHANTS);
@@ -395,10 +401,8 @@ public final class ClanItemFactory {
     /** One-use seal that moves the capital: the old claim is destroyed and the capital banner is handed back. */
     public ItemStack createRelocationSeal() {
         ItemStack item = null;
-        String iaId = plugin.getConfig().getString("clans.capital.relocation-seal.itemsadder-id", "");
-        if (iaId != null && !iaId.isBlank()) {
-            item = ItemsAdderHook.createCustomStack(iaId);
-        }
+        String iaId = blankToDefault(plugin.getConfig().getString("clans.capital.relocation-seal.itemsadder-id", ""), DEFAULT_SEAL_IA);
+        item = ItemsAdderHook.createCustomStack(iaId);
         if (item == null) {
             item = new ItemStack(Material.PAPER);
         }

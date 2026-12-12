@@ -25,7 +25,7 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class ClanRecognitionService {
 
     /** 25 gold coins with the default 1 / 100 / 2 000 / 20 000 denominations - used only when the key is absent. */
-    static final long DEFAULT_COST = 6_000L;
+    static final long DEFAULT_COST = 4_000L;
 
     private final LoveClansPlugin plugin;
     private final Set<UUID> inProgress = ConcurrentHashMap.newKeySet();
