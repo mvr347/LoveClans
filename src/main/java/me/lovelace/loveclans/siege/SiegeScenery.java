@@ -235,7 +235,7 @@ public final class SiegeScenery {
     World w = Bukkit.getWorld(plan.camp().world());
     if (w == null) return false;
     for (var cell : plan.originals())
-      if (!w.isChunkLoaded(cell.x() >> 4, cell.z() >> 4)) return false;
+      if (!chunkLoaded(w, cell.x() >> 4, cell.z() >> 4)) return false;
     return true;
   }
 
@@ -608,4 +608,16 @@ public final class SiegeScenery {
       return java.util.concurrent.ThreadLocalRandom.current().nextDouble(Math.PI * 2);
     }
   }
+
+    /**
+     * World#isChunkLoaded that treats a core refusing the question as "not loaded": Soulshale throws
+     * IllegalStateException("Chunk state: not loaded or not found") for a chunk it does not hold.
+     */
+    private static boolean chunkLoaded(org.bukkit.World w, int cx, int cz) {
+        try {
+            return w.isChunkLoaded(cx, cz);
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
 }

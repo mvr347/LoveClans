@@ -34,3 +34,5 @@
 - **Кнопка «Знамя» в хабе ремесленника серая, когда купить нельзя (владелец, 2026-12-12).** `LoveClansAPI#bannerDeskBlock(Player)` (код причины или null) повторяет отказы `openBannerDesk`/`openReplacement`
   (`ClanBannerListener#deskBlock`): уже в клане, знамя уже есть, нет экономики, не хватает монет. Вызывает LoveTweaks рефлексией. Добавляя новый отказ в окно знамени, добавлять его и в `deskBlock`,
   иначе кнопка в хабе обещает то, что окно не даст (тот же урок, что у Гильдмастера: условие одно на кнопку и на действие).
+
+- **`World#isChunkLoaded` на Soulshale бросает `IllegalStateException("Chunk state: not loaded or not found")`, а не `false`** (2026-12-18, по логу LoveLeaderboards). Прямые вызовы заменены на защищённый `chunkLoaded` (исключение = «не загружен»): SiegeScenery#loaded, WarManager#spawnBannerEffects. Любой новый вопрос о состоянии чанка - только через него; искать grep-ом ВСЕ вызовы, а не по одному. На живом Soulshale не проверено.
