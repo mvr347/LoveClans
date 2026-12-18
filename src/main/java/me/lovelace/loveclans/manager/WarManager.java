@@ -359,7 +359,7 @@ public final class WarManager {
         if (!effectsEnabled()) return;
         contestedBannerLocation(war).ifPresent(loc -> {
             org.bukkit.World world = loc.getWorld();
-            if (world == null || !world.isChunkLoaded(loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) return;
+            if (world == null || !chunkLoaded(world, loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) return;
             Particle.DustOptions dust = new Particle.DustOptions(
                     war.isBannerSuppressed() ? Color.GRAY : Color.RED, 1.6f);
             for (int i = 0; i < 10; i++) {
@@ -1363,5 +1363,17 @@ public final class WarManager {
 
     public int activeWarsCount() {
         return activeWars.size();
+    }
+
+    /**
+     * World#isChunkLoaded that treats a core refusing the question as "not loaded": Soulshale throws
+     * IllegalStateException("Chunk state: not loaded or not found") for a chunk it does not hold.
+     */
+    private static boolean chunkLoaded(org.bukkit.World w, int cx, int cz) {
+        try {
+            return w.isChunkLoaded(cx, cz);
+        } catch (IllegalStateException e) {
+            return false;
+        }
     }
 }
