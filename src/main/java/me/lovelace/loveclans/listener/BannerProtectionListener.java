@@ -58,8 +58,17 @@ public final class BannerProtectionListener implements Listener {
         return true;
     }
 
+    private static boolean chunkLoaded(Block block) {
+        try {
+            return block.getWorld().isChunkLoaded(block.getX() >> 4, block.getZ() >> 4);
+        } catch (IllegalStateException e) {
+            return false;
+        }
+    }
+
     /** The banner itself, or the block that holds it: the one below a standing banner, behind a wall banner. */
     static boolean isProtected(Block block) {
+        if (!chunkLoaded(block)) return false;
         if (isClanBanner(block)) return true;
         Block above = block.getRelative(BlockFace.UP);
         if (isBannerMaterial(above.getType()) && !above.getType().name().endsWith("_WALL_BANNER") && isClanBanner(above)) {
@@ -67,6 +76,7 @@ public final class BannerProtectionListener implements Listener {
         }
         for (BlockFace side : SIDES) {
             Block neighbour = block.getRelative(side);
+            if (!chunkLoaded(neighbour)) continue;
             if (!neighbour.getType().name().endsWith("_WALL_BANNER")) continue;
             if (neighbour.getBlockData() instanceof Directional directional
                     && directional.getFacing().getOppositeFace() == side.getOppositeFace()
