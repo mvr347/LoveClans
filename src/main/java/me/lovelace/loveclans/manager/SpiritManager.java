@@ -92,8 +92,13 @@ public final class SpiritManager implements Listener {
     public void stop() {
         if (task != null) task.cancel();
         if (decayTask != null) decayTask.cancel();
-        for (Player player : Bukkit.getOnlinePlayers()) {
-            setKnockback(player, 0.0);
+        try {
+            for (Player player : Bukkit.getOnlinePlayers()) {
+                setKnockback(player, 0.0);
+            }
+        } catch (IllegalStateException ex) {
+            // Hosts without exclusive world ownership in onDisable reject player attribute access; do not abort plugin shutdown.
+            plugin.getLogger().warning("Skipped spirit attribute cleanup on disable (" + ex.getMessage() + ").");
         }
     }
 
