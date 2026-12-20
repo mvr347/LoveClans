@@ -24,10 +24,6 @@ general:
   unknown-command: "<prefix><red>Неизвестная команда. Используйте /clan help."
   reloaded: "<prefix><green>Конфигурация и язык плагина успешно перезагружены."
   chat-input-cancelled: "<prefix><yellow>Ввод отменён."
-  # /clan admin, /clan reload и /clan artifact переехали под единую /loveclansadmin -
-  # вместо того чтобы команда молча ничего не делала для тех, кто по привычке набирает
-  # старый путь, она указывает, куда переехало нужное действие.
-  command-moved: "<prefix><yellow>Эта команда переехала: используйте <aqua><command></aqua>.</yellow>"
   # Было захардкожено в ClanCommand#checkAntiCheat отдельным MiniMessage.deserialize(...) со
   # своим префиксом "[Кланы]" вместо общего <prefix> — добавлено 2026-09-23 по итогам аудита
   # нелокализированных строк.
