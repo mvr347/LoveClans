@@ -185,6 +185,7 @@ public final class SiegeSceneryListener implements Listener {
 
   @EventHandler
   public void unloaded(ChunkUnloadEvent e) {
+    if (!scene().near(e.getChunk())) return;
     scene().unload(e.getChunk());
   }
 
