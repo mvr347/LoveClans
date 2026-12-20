@@ -161,15 +161,8 @@ public final class ClanCommand implements CommandExecutor, TabCompleter {
                 case "decline" -> declineInvite(requirePlayer(sender), args);
                 case "ritual" -> ritual(requirePlayer(sender), args);
                 case "vote" -> vote(requirePlayer(sender), args);
-                // /clan artifact, /clan reload и /clan admin переехали под единую
-                // /loveclansadmin (см. ClansAdminCommand) — оставляем короткую подсказку вместо
-                // того, чтобы команда молча ничего не делала для тех, кто набирает старый путь
-                // по привычке.
-                case "artifact" -> redirectToAdmin(sender, args.length > 1 ? "artifact " + args[1] : "artifact");
                 case "history" -> openHistory(sender);
                 case "conflicts" -> history(sender, args);
-                case "reload" -> redirectToAdmin(sender, "reload");
-                case "admin" -> redirectToAdmin(sender, args.length > 1 ? String.join(" ", Arrays.asList(args).subList(1, args.length)) : "help");
                 case "settings" -> openSettings(requirePlayer(sender));
                 case "applications" -> {
                     if (args.length >= 3 && args[1].equalsIgnoreCase("accept")) {
@@ -1200,20 +1193,6 @@ public final class ClanCommand implements CommandExecutor, TabCompleter {
         }
         plugin.getSuccessionManager().castVote(clan, player.getUniqueId(), candidate.getUniqueId());
         plugin.getMessages().send(player, "succession.voted");
-    }
-
-    /**
-     * {@code /clan admin}, {@code /clan reload} и {@code /clan artifact} переехали под единую
-     * {@code /loveclansadmin} (см. {@link ClansAdminCommand}) - вместо того чтобы старый путь
-     * молча ничего не делал для тех, кто набирает его по привычке, показываем, куда обратиться.
-     * Требует {@link Permissions#ADMIN}, как и раньше, чтобы не выдавать существование
-     * админ-команд игрокам без прав на них.
-     */
-    private void redirectToAdmin(CommandSender sender, String suggestedArgs) {
-        if (!Permissions.has(sender, Permissions.ADMIN)) {
-            return;
-        }
-        plugin.getMessages().send(sender, "general.command-moved", Map.of("command", "/loveclansadmin " + suggestedArgs));
     }
 
     /**
