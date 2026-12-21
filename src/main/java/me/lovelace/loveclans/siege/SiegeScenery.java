@@ -533,11 +533,29 @@ public final class SiegeScenery {
 
   public void unload(org.bukkit.Chunk chunk) {
     main();
-    for (Entity entity : chunk.getEntities())
-      if (entity.getPersistentDataContainer().has(owner, PersistentDataType.STRING))
-        entity.remove();
+    // Chunk unloads are frequent; reading a chunk's entities is the expensive part, so it is done only when one of OUR
+    // tracked visuals actually stands in this chunk. An untracked leftover is purged by purgeUntracked on the next load.
+    if (holdsVisual(chunk))
+      for (Entity entity : chunk.getEntities())
+        if (entity.getPersistentDataContainer().has(owner, PersistentDataType.STRING))
+          entity.remove();
     applied.clear();
     visuals.entrySet().removeIf(e -> Bukkit.getEntity(e.getValue().model()) == null);
+  }
+
+  private boolean holdsVisual(org.bukkit.Chunk chunk) {
+    for (Visual v : visuals.values()) {
+      for (UUID id : new UUID[] {v.model(), v.interaction()}) {
+        Entity e = Bukkit.getEntity(id);
+        if (e == null) continue;
+        var at = e.getLocation();
+        if (at.getWorld() != null
+            && at.getWorld().equals(chunk.getWorld())
+            && (at.getBlockX() >> 4) == chunk.getX()
+            && (at.getBlockZ() >> 4) == chunk.getZ()) return true;
+      }
+    }
+    return false;
   }
 
   public void detachDisplays() {
