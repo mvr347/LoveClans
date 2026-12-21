@@ -514,6 +514,23 @@ public final class SiegeScenery {
     }
   }
 
+  /**
+   * Cheap index check for chunk events: true only when a planned camp lies in or beside the chunk. Lets the listener
+   * return before touching {@code chunk.getEntities()}, which is what made unloads of unrelated chunks slow.
+   */
+  public boolean near(org.bukkit.Chunk chunk) {
+    if (sites.isEmpty() && visuals.isEmpty()) return false;
+    String world = chunk.getWorld().getName();
+    int minX = (chunk.getX() << 4) - 16;
+    int minZ = (chunk.getZ() << 4) - 16;
+    for (Plan plan : sites.values()) {
+      var c = plan.camp();
+      if (c.world().equals(world) && c.x() >= minX && c.x() <= minX + 47 && c.z() >= minZ && c.z() <= minZ + 47)
+        return true;
+    }
+    return false;
+  }
+
   public void unload(org.bukkit.Chunk chunk) {
     main();
     for (Entity entity : chunk.getEntities())
