@@ -641,6 +641,15 @@ public final class LoveClansPlugin extends JavaPlugin {
         return artifactManager;
     }
 
+    /** Read by LoveCore's {@code /menutest} (reflection, no API dependency). */
+    public java.util.Map<String, java.util.function.BiConsumer<org.bukkit.entity.Player, java.util.Set<String>>> menuPreviews() {
+        return me.lovelace.loveclans.gui.ClanMenuPreviews.previews(this);
+    }
+
+    public java.util.Map<String, java.util.List<String>> menuPreviewStates() {
+        return me.lovelace.loveclans.gui.ClanMenuPreviews.states(this);
+    }
+
     public GuiManager getGuiManager() {
         return guiManager;
     }
