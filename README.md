@@ -206,7 +206,7 @@ LoveClans использует единую валюту LoveCore (`LoveEconomy`
 ### Обязательные
 
 - **LoveCore** — единая экономика, служба репутации (`ReputationOracle`)
-- **Paper 1.21.11** — базовый Minecraft сервер
+- **Paper 26.3+** — базовый Minecraft сервер
 
 ### Мягкие зависимости
 
@@ -241,7 +241,7 @@ LoveClans использует единую валюту LoveCore (`LoveEconomy`
 mvn package
 ```
 
-Java 21, Paper 1.21.11. Сборка на пуш настроена в `.github/workflows/build.yml`.
+Java 25, Paper 26.3+. Сборка на пуш настроена в `.github/workflows/build.yml`.
 
 ## Структура данных
 
