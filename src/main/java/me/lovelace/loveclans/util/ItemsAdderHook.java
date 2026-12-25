@@ -29,6 +29,9 @@ public final class ItemsAdderHook {
      * Возвращает {@code null}, если ItemsAdder не установлен или предмет с таким ID не зарегистрирован.
      */
     public static ItemStack createCustomStack(String id) {
+        if (OwnContent.active()) {
+            return OwnContent.item(id);
+        }
         if (id == null || id.isBlank() || !isAvailable()) {
             return null;
         }
@@ -55,6 +58,9 @@ public final class ItemsAdderHook {
      * Проверяет, является ли предмет указанным кастомным предметом ItemsAdder.
      */
     public static boolean isCustomStack(ItemStack item, String id) {
+        if (item != null && id != null && OwnContent.active()) {
+            return id.equalsIgnoreCase(OwnContent.itemId(item));
+        }
         if (item == null || id == null || id.isBlank() || !isAvailable()) {
             return false;
         }
