@@ -131,7 +131,7 @@
         <dependency>
             <groupId>com.github.mvr347.LoveCore</groupId>
             <artifactId>lovecore-api</artifactId>
-            <version>57e8bc0480</version>
+            <version>ecbcf1b</version>
             <scope>provided</scope>
         </dependency>
     </dependencies>
