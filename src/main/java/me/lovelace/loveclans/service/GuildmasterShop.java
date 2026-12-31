@@ -1,5 +1,6 @@
 package me.lovelace.loveclans.service;
 
+import me.lovelace.loveclans.util.NpcTax;
 import dev.lovelace.lovecore.api.LoveCore;
 import dev.lovelace.lovecore.api.economy.LoveEconomy;
 import dev.lovelace.lovecore.api.economy.MoneyConfig;
@@ -73,7 +74,7 @@ public final class GuildmasterShop {
     }
 
     public long price(Offer offer, Player player) {
-        return effectivePrice(configuredPrice(offer), LoveCore.bypassing(player));
+        return NpcTax.apply(player.getUniqueId(), effectivePrice(configuredPrice(offer), LoveCore.bypassing(player)));
     }
 
     /** Why the offer cannot be bought right now (the same rules as using the item), or empty. */

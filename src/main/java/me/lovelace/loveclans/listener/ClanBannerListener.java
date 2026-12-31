@@ -1,5 +1,6 @@
 package me.lovelace.loveclans.listener;
 
+import me.lovelace.loveclans.util.NpcTax;
 import dev.lovelace.lovecore.api.economy.MoneyConfig;
 import me.lovelace.loveclans.util.CoinFormat;
 import me.lovelace.loveclans.LoveClansPlugin;
@@ -166,7 +167,8 @@ public final class ClanBannerListener implements Listener {
                 return;
             }
 
-            long cost = LoveCore.bypassing(player) ? 0L : MoneyConfig.getScaled(plugin.getConfig(), "clans.creation-cost", 0L);
+            long cost = LoveCore.bypassing(player) ? 0L
+                    : NpcTax.apply(player.getUniqueId(), MoneyConfig.getScaled(plugin.getConfig(), "clans.creation-cost", 0L));
             if (cost > 0) {
                 Optional<LoveEconomy> eco = LoveCore.service(LoveEconomy.class);
                 if (eco.isEmpty()) {
@@ -226,7 +228,7 @@ public final class ClanBannerListener implements Listener {
         }
 
         // Bypass mode lifts the banner price (a price, not a protection of another clan).
-        long cost = LoveCore.bypassing(player) ? 0L : MoneyConfig.getScaled(plugin.getConfig(), "clans.banner.cost", 10_000L);
+        long cost = bannerCost(player);
         if (cost <= 0) {
             giveBanner(player, cost);
             return;
@@ -251,20 +253,25 @@ public final class ClanBannerListener implements Listener {
      * Codes: already-in-clan, has-banner, no-economy, no-funds.
      */
     public String deskBlock(Player player) {
-        boolean free = LoveCore.bypassing(player);
         long cost;
         if (plugin.getClanManager().getPlayerClan(player.getUniqueId()).isPresent()) {
             Optional<Clan> clan = plugin.getBannerReplacementService().eligibleClan(player);
             if (clan.isEmpty()) return "already-in-clan";
             if (plugin.getClanManager().getClanItemFactory().hasExistingBanner(player, "CAPITAL", clan.get().id())) return "has-banner";
-            cost = free ? 0L : plugin.getBannerReplacementService().cost();
+            cost = plugin.getBannerReplacementService().cost(player);
         } else {
-            cost = free ? 0L : MoneyConfig.getScaled(plugin.getConfig(), "clans.banner.cost", 10_000L);
+            cost = bannerCost(player);
         }
         if (cost <= 0) return null;
         Optional<LoveEconomy> economy = LoveCore.service(LoveEconomy.class);
         if (economy.isEmpty()) return "no-economy";
         return economy.get().has(player, cost) ? null : "no-funds";
+    }
+
+    /** The new-banner price this player pays: the desk, the hub button and the charge all read it. */
+    private long bannerCost(Player player) {
+        return LoveCore.bypassing(player) ? 0L
+                : NpcTax.apply(player.getUniqueId(), MoneyConfig.getScaled(plugin.getConfig(), "clans.banner.cost", 10_000L));
     }
 
     private void openReplacement(Player player) {
@@ -278,7 +285,7 @@ public final class ClanBannerListener implements Listener {
             plugin.getMessages().send(player, "clan.banner.replacement-has-banner");
             return;
         }
-        long cost = LoveCore.bypassing(player) ? 0L : plugin.getBannerReplacementService().cost();
+        long cost = plugin.getBannerReplacementService().cost(player);
         Optional<LoveEconomy> economy = cost > 0 ? LoveCore.service(LoveEconomy.class) : Optional.empty();
         if (cost > 0 && economy.isEmpty()) {
             plugin.getMessages().send(player, "clan.creation-economy-unavailable");

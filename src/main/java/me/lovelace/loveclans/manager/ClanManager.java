@@ -1,5 +1,6 @@
 package me.lovelace.loveclans.manager;
 
+import me.lovelace.loveclans.util.NpcTax;
 import dev.lovelace.lovecore.api.economy.MoneyConfig;
 import me.lovelace.loveclans.util.CoinFormat;
 import dev.lovelace.lovecore.api.LoveCore;
@@ -73,6 +74,8 @@ public final class ClanManager {
     private final Map<UUID, Long> creationCooldowns = new ConcurrentHashMap<>();
     // Founders whose clan price was lifted by bypass mode: their failed founding refunds nothing (main thread only).
     private final java.util.Set<UUID> bypassedCreations = ConcurrentHashMap.newKeySet();
+    /** What the latest founding attempt really charged (tax included): a failed founding returns exactly that. */
+    private final Map<UUID, Long> chargedCreations = new ConcurrentHashMap<>();
     // Активные сессии основания клана (Шаг A -> Шаг B -> Шаг C)
     private final Map<UUID, FoundationSession> foundationSessions = new ConcurrentHashMap<>();
     private final Map<UUID, ItemStack[]> chestCache = new ConcurrentHashMap<>();
@@ -396,6 +399,7 @@ public final class ClanManager {
             // Bypass mode lifts the founder's own creation cooldown and price (checked on the main thread, see supplySync).
             boolean founderBypass = LoveCore.bypassing(Bukkit.getPlayer(founderId));
             bypassedCreations.remove(founderId); // only the latest attempt counts
+            chargedCreations.remove(founderId);
             long cooldownSeconds = plugin.getConfig().getLong("clans.creation-cooldown-seconds", 0L);
             if (cooldownSeconds > 0 && !founderBypass) {
                 Long lastCreatedAt = creationCooldowns.get(founderId);
@@ -422,6 +426,7 @@ public final class ClanManager {
                 bypassedCreations.add(founderId);
                 creationCost = 0L;
             }
+            creationCost = NpcTax.apply(founderId, creationCost);
             boolean chargeCreationCost = creationCost > 0;
             Optional<LoveEconomy> creationEconomy = Optional.empty();
             if (chargeCreationCost) {
@@ -454,6 +459,9 @@ public final class ClanManager {
             // failed charge leaves no clan behind that was created for free.
             if (chargeCreationCost && !creationEconomy.get().charge(founder, creationCost)) {
                 throw new IllegalStateException("clan.creation-insufficient-funds");
+            }
+            if (chargeCreationCost) {
+                chargedCreations.put(founderId, creationCost);
             }
             indexClan(clan);
             me.lovelace.loveclans.integration.AchievementsHook.unlock(founderId, "clan_founder");
@@ -1253,16 +1261,32 @@ public final class ClanManager {
                 })).thenApply(territory -> null);
     }
 
+    /** A queued refund carries the charged amount after a colon; rows queued before that fall back to the current fee. */
+    private void refundQueuedCreationCost(Player player, String kind) {
+        int colon = kind.indexOf(':');
+        if (colon < 0) {
+            refundCreationCost(player);
+        } else {
+            refundCreationCost(player, Long.parseLong(kind.substring(colon + 1)));
+        }
+    }
+
     private void refundCreationCost(Player player) {
-        long cost = MoneyConfig.getScaled(plugin.getConfig(), "clans.creation-cost", 0L);
-        if (cost <= 0 || player == null) return;
+        if (player == null) return;
+        Long charged = chargedCreations.remove(player.getUniqueId());
+        refundCreationCost(player, charged != null ? charged
+                : MoneyConfig.getScaled(plugin.getConfig(), "clans.creation-cost", 0L));
+    }
+
+    private void refundCreationCost(Player player, long cost) {
+        if (cost <= 0) return;
         // Nothing was charged when bypass mode lifted the price: refunding would print coins.
         if (bypassedCreations.remove(player.getUniqueId())) return;
         if (!player.isOnline()) {
             // Coins are inventory items, so an offline player cannot be paid now: queue the refund
             // and deliver it on the next join (see deliverPendingItems).
             storage.savePendingItemAsync(new ClanStorage.PendingClanItem(UUID.randomUUID(), player.getUniqueId(),
-                    player.getUniqueId(), ClanStorage.PendingClanItem.CREATION_REFUND, System.currentTimeMillis()))
+                    player.getUniqueId(), ClanStorage.PendingClanItem.CREATION_REFUND + ":" + cost, System.currentTimeMillis()))
                     .exceptionally(t -> {
                         plugin.getLogger().warning("Could not queue creation refund for " + player.getUniqueId() + ": " + t.getMessage());
                         return null;
@@ -1678,8 +1702,8 @@ public final class ClanManager {
             for (ClanStorage.PendingClanItem item : items) {
                 storage.deletePendingItemAsync(item.id());
                 queuedCapitalBanners.remove(item.playerId() + ":" + item.clanId());
-                if (ClanStorage.PendingClanItem.CREATION_REFUND.equals(item.kind())) {
-                    refundCreationCost(player);
+                if (item.kind().startsWith(ClanStorage.PendingClanItem.CREATION_REFUND)) {
+                    refundQueuedCreationCost(player, item.kind());
                     continue;
                 }
                 if (!ClanStorage.PendingClanItem.CAPITAL_BANNER.equals(item.kind())) continue;
