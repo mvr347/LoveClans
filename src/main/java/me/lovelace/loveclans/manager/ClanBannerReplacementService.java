@@ -1,5 +1,6 @@
 package me.lovelace.loveclans.manager;
 
+import me.lovelace.loveclans.util.NpcTax;
 import dev.lovelace.lovecore.api.LoveCore;
 import dev.lovelace.lovecore.api.economy.LoveEconomy;
 import dev.lovelace.lovecore.api.economy.MoneyConfig;
@@ -38,6 +39,11 @@ public final class ClanBannerReplacementService {
     public long cost() {
         long full = Math.max(0L, MoneyConfig.getScaled(plugin.getConfig(), "clans.banner.cost", DEFAULT_FULL_COST));
         return BannerReplacementPenalty.replacementCost(full, plugin.getConfig().getInt("clans.banner.replacement-cost-percent", 50));
+    }
+
+    /** The price this player pays, reputation tax included: bypass mode lifts it. */
+    public long cost(Player player) {
+        return LoveCore.bypassing(player) ? 0L : NpcTax.apply(player.getUniqueId(), cost());
     }
 
     public int spiritLevelsLost() {

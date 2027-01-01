@@ -1,5 +1,6 @@
 package me.lovelace.loveclans.manager;
 
+import me.lovelace.loveclans.util.NpcTax;
 import dev.lovelace.lovecore.api.LoveCore;
 import dev.lovelace.lovecore.api.economy.LoveEconomy;
 import dev.lovelace.lovecore.api.economy.MoneyConfig;
@@ -38,9 +39,9 @@ public final class ClanRecognitionService {
         return Math.max(0L, MoneyConfig.getScaled(plugin.getConfig(), "clans.recognition.cost", DEFAULT_COST));
     }
 
-    /** The price this player pays: bypass mode lifts it. */
+    /** The price this player pays, reputation tax included: bypass mode lifts it. */
     public long cost(Player player) {
-        return LoveCore.bypassing(player) ? 0L : cost();
+        return LoveCore.bypassing(player) ? 0L : NpcTax.apply(player.getUniqueId(), cost());
     }
 
     public static boolean isOwner(Clan clan, UUID playerId) {

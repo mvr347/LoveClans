@@ -1,5 +1,6 @@
 package me.lovelace.loveclans.gui;
 
+import me.lovelace.loveclans.util.NpcTax;
 import dev.lovelace.lovecore.api.LoveCore;
 import dev.lovelace.lovecore.api.economy.LoveEconomy;
 import me.lovelace.loveclans.LoveClansPlugin;
@@ -331,7 +332,7 @@ public final class CasusBelliMenu {
             return;
         }
 
-        long cost = LoveCore.bypassing(player) ? 0L : entry.cost();
+        long cost = price(player, entry);
         boolean paid = cost <= 0;
 
         Optional<LoveEconomy> econ = economy();
@@ -369,6 +370,11 @@ public final class CasusBelliMenu {
         player.playSound(player.getLocation(), Sound.ITEM_BOOK_PAGE_TURN, 1f, 1f);
         messages().send(player, "gui.casus-belli.message.issued");
         player.closeInventory();
+    }
+
+    /** What this player pays for the reason, tax included: the button shows the same number. */
+    private static long price(Player player, ReasonEntry entry) {
+        return LoveCore.bypassing(player) ? 0L : NpcTax.apply(player.getUniqueId(), entry.cost());
     }
 
     private int price(boolean just, String reasonId, boolean war) {
@@ -436,7 +442,7 @@ public final class CasusBelliMenu {
     }
 
     private ItemStack renderReasonItem(ReasonEntry entry, Player player, Clan clan) {
-        long shownCost = LoveCore.bypassing(player) ? 0L : entry.cost();
+        long shownCost = price(player, entry);
         Map<String, String> ph = Map.of("title", entry.title(), "cost", CoinFormat.format(shownCost));
         LoreBlocks.Hint issue = LoreBlocks.hint(messages(), LoreBlocks.Click.LEFT, "gui.casus-belli.reason-item.action");
         String category = entry.isJust ? "gui.casus-belli.reason-item.category-just" : "gui.casus-belli.reason-item.category-frivolous";

@@ -190,7 +190,7 @@ public interface ClanStorage {
     /** Kinds of {@link PendingClanItem}; the item itself is rebuilt on delivery from current clan data. */
     record PendingClanItem(UUID id, UUID playerId, UUID clanId, String kind, long createdAt) {
         public static final String CAPITAL_BANNER = "CAPITAL_BANNER";
-        /** Clan creation fee refund owed to a player who was offline when the founding failed (amount = current fee). */
+        /** Clan creation fee refund owed to a player who was offline when the founding failed (kind is followed by ":" and the charged amount). */
         public static final String CREATION_REFUND = "CREATION_REFUND";
     }
 
