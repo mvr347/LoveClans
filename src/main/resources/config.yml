@@ -157,7 +157,7 @@ clans:
       categories:
         food: [WHEAT, CARROT, POTATO, BAKED_POTATO, BREAD, COOKED_BEEF, COOKED_PORKCHOP, COOKED_CHICKEN, COOKED_MUTTON, PUMPKIN, MELON_SLICE, BEETROOT, APPLE, SUGAR_CANE]
         building: [OAK_LOG, BIRCH_LOG, SPRUCE_LOG, DARK_OAK_LOG, STONE_BRICKS, BRICKS, GLASS, COBBLESTONE, SMOOTH_STONE, TERRACOTTA, OAK_PLANKS, SANDSTONE]
-        raw: [IRON_INGOT, GOLD_INGOT, COPPER_INGOT, COAL, REDSTONE, LAPIS_LAZULI, QUARTZ, LEATHER, STRING, BONE, GUNPOWDER, FLINT]
+        raw: [IRON_INGOT, GOLD_INGOT, COPPER_INGOT, COAL, REDSTONE, LAPIS_LAZULI, AMETHYST_SHARD, LEATHER, STRING, BONE, GUNPOWDER, FLINT]
     # Когда обе стороны финально подтвердили сделку, она не исполняется сразу - в течение
     # этого окна любая сторона ещё может отменить сделку или изменить предложение (что сбрасывает
     # подтверждение обеих сторон и требует подтвердить заново).
@@ -237,12 +237,12 @@ clans:
             target: 15000
           reward-xp: 7000
         weekly_netherrack:
-          name: 'Обет Адского Похода'
-          description: 'Добыть 10000 адского камня в Нижнем мире.'
+          name: Обет Глубинного Туфа
+          description: Добыть 4000 туфа.
           objective:
             type: MINE_BLOCK
-            block-type: NETHERRACK
-            target: 10000
+            block-type: TUFF
+            target: 4000
           reward-xp: 6500
         weekly_zombie_purge:
           name: 'Обет Зачистки Нежити'
@@ -277,20 +277,20 @@ clans:
             target: 200
           reward-xp: 8000
         weekly_wither_skeleton:
-          name: 'Обет Иссушенных Костей'
-          description: 'Уничтожить 150 иссушенных скелетов в Нижнем мире.'
+          name: Обет Утопленников
+          description: Уничтожить 300 утопленников.
           objective:
             type: KILL_MOB
-            mob-type: WITHER_SKELETON
-            target: 150
+            mob-type: DROWNED
+            target: 300
           reward-xp: 9000
         weekly_blaze_hunt:
-          name: 'Обет Огненного Похода'
-          description: 'Уничтожить 150 ифритов.'
+          name: Обет Охоты на Ведьм
+          description: Уничтожить 60 ведьм.
           objective:
             type: KILL_MOB
-            mob-type: BLAZE
-            target: 150
+            mob-type: WITCH
+            target: 60
           reward-xp: 9000
         weekly_raider_hunt:
           name: 'Обет Зачистки Разбойников'
@@ -308,12 +308,12 @@ clans:
             target: 15
           reward-xp: 11000
         weekly_purification:
-          name: 'Обет Очищения'
-          description: 'Уничтожить Иссушителя 5 раз всем кланом.'
+          name: Обет Очищения
+          description: Уничтожить 500 криперов.
           objective:
             type: KILL_MOB
-            mob-type: WITHER
-            target: 5
+            mob-type: CREEPER
+            target: 500
           reward-xp: 14000
         weekly_craft_arrows:
           name: 'Обет Оружейника'
