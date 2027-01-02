@@ -84,9 +84,9 @@ public final class ClanRecognitionService {
             }
 
             clan.setRecognized(true);
-            clan.setUnpaidTaxSince(0L);
             released = true; // from here on the async callback releases the guard
-            plugin.getClanManager().updateClanAsync(clan).whenComplete((saved, error) -> plugin.runSync(() -> {
+            plugin.getClanManager().resetTaxPeriodAsync(clan)
+                    .thenCompose(v -> plugin.getClanManager().updateClanAsync(clan)).whenComplete((saved, error) -> plugin.runSync(() -> {
                 try {
                     if (error != null) {
                         clan.setRecognized(false);

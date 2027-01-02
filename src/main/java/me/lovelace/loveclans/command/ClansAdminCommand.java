@@ -178,11 +178,13 @@ public final class ClansAdminCommand implements CommandExecutor, TabCompleter {
             return;
         }
         Clan clan = clanOpt.get();
+        // Repeating "recognize" must not forgive an existing debt.
+        boolean changed = clan.isRecognized() != recognized;
         clan.setRecognized(recognized);
-        if (recognized) {
-            clan.setUnpaidTaxSince(0L);
-        }
-        plugin.getClanManager().updateClanAsync(clan).thenRun(() -> {
+        java.util.concurrent.CompletableFuture<Void> tax = changed
+                ? plugin.getClanManager().resetTaxPeriodAsync(clan)
+                : java.util.concurrent.CompletableFuture.completedFuture(null);
+        tax.thenCompose(v -> plugin.getClanManager().updateClanAsync(clan)).thenRun(() -> {
             String msgKey = recognized ? "admin.clan-recognized" : "admin.clan-unrecognized";
             plugin.runSync(() -> plugin.getMessages().send(sender, msgKey, Map.of("tag", clan.tag(), "name", clan.name())));
         });
