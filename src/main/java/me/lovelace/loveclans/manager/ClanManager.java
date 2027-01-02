@@ -512,13 +512,13 @@ public final class ClanManager {
             plugin.getWarManager().endActiveWarsInvolvingClan(clan.id());
             plugin.getSiegeManager().endActiveSiegesInvolvingClan(clan.id());
             plugin.getRaidManager().endActiveRaidsInvolvingClan(clan.id());
+            // Unindex first: it reads the geometry from the claims deleted right below.
+            unindexClan(clan);
             for (ClanTerritory territory : clan.territories()) {
-                unindexTerritory(territory);
                 if (territory.advancedClaimId() != null) {
                     plugin.getAdvancedClaimsHook().deleteClaim(territory.advancedClaimId());
                 }
             }
-            unindexClan(clan);
             applicationsByClan.remove(clan.id());
             plugin.getWarManager().purgeClan(clan.id());
             plugin.getSiegeManager().purgeClan(clan.id());
@@ -772,10 +772,10 @@ public final class ClanManager {
                 }
             }
             if (clan.members().isEmpty()) {
+                unindexClan(clan);
                 for (ClanTerritory territory : clan.territories()) {
                     plugin.getAdvancedClaimsHook().deleteClaim(territory.advancedClaimId());
                 }
-                unindexClan(clan);
                 applicationsByClan.remove(clan.id());
             }
             return clan.members().isEmpty();
@@ -2332,16 +2332,35 @@ public final class ClanManager {
         long gracePeriodMs = Duration.ofDays(plugin.getConfig().getLong("clans.chest.tax.grace-period-days", 3L)).toMillis();
 
         for (Clan clan : new ArrayList<>(clansById.values())) {
-      if (plugin.getSiegeManager().isSettling(clan.id())) continue;
+            if (plugin.getSiegeManager().isSettling(clan.id())) continue;
+            // A clan that lost recognition pays no tax, so nothing else would ever unlock its chest.
+            if (!clan.isRecognized() && (clan.isChestTaxLocked() || clan.getUnpaidTaxSince() > 0L)) {
+                resetTaxPeriodAsync(clan).exceptionally(t -> {
+                    plugin.getLogger().warning("Failed to clear chest tax debt of clan " + clan.id() + ": " + t.getMessage());
+                    return null;
+                });
+                continue;
+            }
             if (!isTaxApplicable(clan)) {
                 continue;
             }
 
             // Проверяем: если налог не уплачен и льготный период истёк — клан распускается
-            if (clan.getUnpaidTaxSince() > 0L && (now - clan.getUnpaidTaxSince() >= gracePeriodMs)) {
+            if (ChestTaxRules.graceExpired(clan.getUnpaidTaxSince(), now, gracePeriodMs)) {
+                // War loot, rewards and the like add money without unlocking: pay the debt instead of disbanding.
+                if (clan.isChestTaxLocked() && clan.chestMoney() >= weeklyChestTax(clan)) {
+                    maybeUnlockChestAsync(clan).exceptionally(t -> {
+                        plugin.getLogger().warning("Failed to persist chest tax for clan " + clan.id() + ": " + t.getMessage());
+                        return null;
+                    });
+                    continue;
+                }
                 plugin.getLogger().warning("Клан " + clan.name() + " [" + clan.tag() + "] расформирован за неуплату налога!");
                 onlineMembers(clan).forEach(p -> plugin.getMessages().send(p, "chest.tax-disband-announcement"));
-                disbandClanAsync(clan, null);
+                disbandClanAsync(clan, null).exceptionally(t -> {
+                    plugin.getLogger().log(java.util.logging.Level.WARNING, "Failed to disband clan " + clan.id() + " for unpaid tax", t);
+                    return null;
+                });
                 continue;
             }
 
@@ -2381,6 +2400,17 @@ public final class ClanManager {
                         Map.of("amount", CoinFormat.format(tax), "days", String.valueOf(daysLeft))));
             }
         }
+    }
+
+    /**
+     * Starts a fresh tax week with no debt. Called whenever recognition changes: unrecognized clans are skipped
+     * by the tax tick, so their old {@code lastTaxAt} would otherwise make them owe tax the moment they are recognized.
+     */
+    public CompletableFuture<Void> resetTaxPeriodAsync(Clan clan) {
+        clan.setTaxState(System.currentTimeMillis(), false);
+        clan.setUnpaidTaxSince(0L);
+        return storage.updateClanTaxState(clan.id(), clan.lastTaxAt(), false)
+                .thenCompose(v -> storage.updateClanUnpaidTax(clan.id(), 0L));
     }
 
     public java.util.stream.Stream<Player> onlineMembers(Clan clan) {
